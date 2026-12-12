@@ -1046,21 +1046,16 @@ export default function AdminClient({
     if (!files) return [];
 
     const urls: string[] = [];
-
     for (let i = 0; i < files.length; i++) {
       const formData = new FormData();
       formData.append("file", files[i]);
-      formData.append("upload_preset", "landvest-my");
-
-      const res = await fetch(
-        "https://api.cloudinary.com/v1_1/ntzbhkdp/image/upload",
-        { method: "POST", body: formData }
-      );
-
+      const res = await fetch("/api/upload", { method: "POST", body: formData });
       const data = await res.json();
-      if (data.secure_url) urls.push(data.secure_url);
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || "Unable to upload photo.");
+      }
+      urls.push(data.url);
     }
-
     return urls;
   };
 
@@ -1095,7 +1090,14 @@ export default function AdminClient({
 
     setLoading(true);
 
-    const imageUrls = await uploadImages(files);
+    let imageUrls: string[];
+    try {
+      imageUrls = await uploadImages(files);
+    } catch (error) {
+      setLoading(false);
+      alert(error instanceof Error ? error.message : "Photo upload failed.");
+      return;
+    }
 
     const res = await fetch(
       editingLand ? `/api/lands/${editingLand.id}` : "/api/lands",

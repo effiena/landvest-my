@@ -34,3 +34,17 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Railway Storage Bucket (property photos)
+
+Configure these variables on the `landvest-my` Railway application service using Railway variable references from the `landvest-photos` bucket:
+
+- `AWS_ENDPOINT_URL`
+- `AWS_S3_BUCKET_NAME`
+- `AWS_DEFAULT_REGION`
+- `AWS_ACCESS_KEY_ID`
+- `AWS_SECRET_ACCESS_KEY`
+
+The app uploads photos through its authenticated `/api/upload` endpoint. Object keys are stored in the existing `LandImage.url` field as same-origin `/api/images/...` paths. The image endpoint retrieves private bucket objects server-side, so bucket credentials are never sent to the browser. Supported formats are JPG, PNG, WebP, and AVIF, up to 12 MB per image.
+
+No database reset or listing deletion is performed by this storage integration.
