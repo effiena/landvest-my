@@ -84,6 +84,53 @@ export async function PUT(
 
     const newImages: string[] = body.images || [];
 
+    let keepImageIds: number[];
+
+    if (body.keepImageIds === undefined) {
+      // Preserve all existing photos for older API callers.
+      keepImageIds = existingLand.images.map((image) => image.id);
+    } else {
+      if (
+        !Array.isArray(body.keepImageIds) ||
+        body.keepImageIds.some(
+          (id: unknown) => !Number.isSafeInteger(id) || Number(id) <= 0
+        )
+      ) {
+        return NextResponse.json(
+          { success: false, error: "Invalid existing photo list." },
+          { status: 400 }
+        );
+      }
+
+      keepImageIds = body.keepImageIds;
+
+      if (new Set(keepImageIds).size !== keepImageIds.length) {
+        return NextResponse.json(
+          { success: false, error: "Duplicate photo IDs are not allowed." },
+          { status: 400 }
+        );
+      }
+
+      const existingIds = new Set(
+        existingLand.images.map((image) => image.id)
+      );
+
+      if (keepImageIds.some((id) => !existingIds.has(id))) {
+        return NextResponse.json(
+          { success: false, error: "A selected photo does not belong to this listing." },
+          { status: 400 }
+        );
+      }
+    }
+
+    const keptImages = existingLand.images.filter(
+      (image) => keepImageIds.includes(image.id)
+    );
+
+    const promoteCover =
+      keptImages.length > 0 &&
+      !keptImages.some((image) => image.isCover);
+
     const validImageUrl =
       /^\/api\/media\/lands\/[0-9a-f-]{36}\.(jpg|png|webp|gif)$/i;
 
@@ -100,7 +147,7 @@ export async function PUT(
       const planConfig =
         PLANS[agent.plan as keyof typeof PLANS] || PLANS.starter;
 
-      if (existingLand.images.length + newImages.length > planConfig.photos) {
+      if (keptImages.length + newImages.length > planConfig.photos) {
         return NextResponse.json(
           {
             success: false,
@@ -136,15 +183,23 @@ export async function PUT(
         description: body.description,
         whatsapp: body.whatsapp,
 
-        ...(newImages.length > 0 && {
-          images: {
+        images: {
+          deleteMany: {
+            id: { notIn: keepImageIds },
+          },
+          ...(promoteCover && {
+            update: {
+              where: { id: keptImages[0].id },
+              data: { isCover: true },
+            },
+          }),
+          ...(newImages.length > 0 && {
             create: newImages.map((url, index) => ({
               url,
-              isCover:
-                existingLand.images.length === 0 && index === 0,
+              isCover: keptImages.length === 0 && index === 0,
             })),
-          },
-        }),
+          }),
+        },
       },
       include: { images: true },
     });

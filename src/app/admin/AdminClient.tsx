@@ -1230,6 +1230,11 @@ export default function AdminClient({
             areaUnit: form.areaUnit,
             acreage: Number(form.areaValue) || 0,
             images: imageUrls,
+            ...(editingLand && {
+              keepImageIds: (editingLand.images || []).map(
+                (image: any) => image.id
+              ),
+            }),
           }),
         }
       );
@@ -3465,6 +3470,66 @@ export default function AdminClient({
               onChange={handleChange}
               style={styles.textarea}
             />
+
+            {editingLand?.images?.length > 0 && (
+              <div style={{ marginBottom: 16 }}>
+                <strong>Existing Photos ({editingLand.images.length})</strong>
+                <div style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: 12,
+                  marginTop: 10,
+                }}>
+                  {editingLand.images.map((img: any) => (
+                    <div key={img.id} style={{
+                      position: "relative",
+                      width: 110,
+                      height: 100,
+                    }}>
+                      <img
+                        src={img.url}
+                        alt="Property photo"
+                        style={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                          borderRadius: 8,
+                          border: "1px solid #ddd",
+                        }}
+                      />
+                      <button
+                        type="button"
+                        aria-label="Remove photo"
+                        title="Remove photo from this listing"
+                        onClick={() => {
+                          setEditingLand((current: any) => current ? ({
+                            ...current,
+                            images: current.images.filter(
+                              (photo: any) => photo.id !== img.id
+                            ),
+                          }) : current);
+                        }}
+                        style={{
+                          position: "absolute",
+                          top: 4,
+                          right: 4,
+                          width: 26,
+                          height: 26,
+                          borderRadius: "50%",
+                          border: "none",
+                          background: "#dc2626",
+                          color: "#fff",
+                          fontWeight: 800,
+                          cursor: "pointer",
+                        }}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div style={styles.fileUpload}>
               <label htmlFor="photo-upload" style={styles.chooseFileBtn}>
