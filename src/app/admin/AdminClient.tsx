@@ -1046,11 +1046,9 @@ export default function AdminClient({
     if (!files || files.length === 0) return [];
 
     const urls: string[] = [];
-
     for (let i = 0; i < files.length; i++) {
       const formData = new FormData();
       formData.append("file", files[i]);
-
       const res = await fetch("/api/upload", {
         method: "POST",
         body: formData,
@@ -1061,10 +1059,8 @@ export default function AdminClient({
       if (!res.ok || !data.url) {
         throw new Error(data.error || "Photo upload failed.");
       }
-
       urls.push(data.url);
     }
-
     return urls;
   };
 
