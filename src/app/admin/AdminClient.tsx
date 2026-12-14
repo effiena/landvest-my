@@ -1043,90 +1043,100 @@ export default function AdminClient({
   };
 
   const uploadImages = async (files: FileList | null) => {
-    if (!files) return [];
+    if (!files || files.length === 0) return [];
 
     const urls: string[] = [];
 
     for (let i = 0; i < files.length; i++) {
       const formData = new FormData();
       formData.append("file", files[i]);
-      formData.append("upload_preset", "landvest-my");
 
-      const res = await fetch(
-        "https://api.cloudinary.com/v1_1/ntzbhkdp/image/upload",
-        { method: "POST", body: formData }
-      );
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
 
       const data = await res.json();
-      if (data.secure_url) urls.push(data.secure_url);
+
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || "Photo upload failed.");
+      }
+
+      urls.push(data.url);
     }
 
     return urls;
   };
 
-
   const handleSubmit = async (e: any) => {
     e.preventDefault();
 
     const photoLimit = planConfig.photos;
-
+    const existingPhotoCount = editingLand?.images?.length || 0;
+    const newPhotoCount = files?.length || 0;
 
     if (!editingLand && !canCreate) {
-
       const extraPrice =
         agent?.plan === "ceo"
           ? "Free"
           : `RM${planConfig.extraListingPrice.toFixed(2)}`;
 
-
       alert(
         `You have reached your ${agent.plan} plan limit (${totalLimit} listings).\n\nAdditional listing is available at ${extraPrice} per listing.`
       );
-
       return;
     }
 
-    if (files && files.length > photoLimit) {
+    if (
+      newPhotoCount > 0 &&
+      existingPhotoCount + newPhotoCount > photoLimit
+    ) {
       alert(
-        `Your ${agent.plan} plan allows only ${photoLimit} photos per listing.`
+        `Your ${agent.plan} plan allows ${photoLimit} photos per listing. This listing already has ${existingPhotoCount} photos.`
       );
       return;
     }
 
     setLoading(true);
 
-    const imageUrls = await uploadImages(files);
+    try {
+      const imageUrls = await uploadImages(files);
 
-    const res = await fetch(
-      editingLand ? `/api/lands/${editingLand.id}` : "/api/lands",
-      {
-        method: editingLand ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          areaValue: Number(form.areaValue),
-          areaUnit: form.areaUnit,
-          acreage: Number(form.areaValue) || 0,
-          images: imageUrls,
-        }),
+      const res = await fetch(
+        editingLand ? `/api/lands/${editingLand.id}` : "/api/lands",
+        {
+          method: editingLand ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...form,
+            areaValue: Number(form.areaValue),
+            areaUnit: form.areaUnit,
+            acreage: Number(form.areaValue) || 0,
+            images: imageUrls,
+          }),
+        }
+      );
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Something went wrong.");
       }
-    );
 
-
-    setLoading(false);
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      alert(data.error || "Something went wrong.");
-      return;
+      alert(data.message || "Listing saved successfully.");
+      window.location.reload();
+    } catch (error) {
+      console.error("LISTING SAVE ERROR:", error);
+      alert(
+        error instanceof Error
+          ? error.message
+          : "Unable to save listing. Please try again."
+      );
+    } finally {
+      setLoading(false);
     }
-
-    alert(data.message || "Listing saved successfully.");
-
-    window.location.reload();
-
   };
+
   const handleEdit = (land: any) => {
     setEditingLand(land);
     setForm({

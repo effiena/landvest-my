@@ -1,20 +1,118 @@
 import { prisma } from "@/lib/prisma";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import jwt from "jsonwebtoken";
+import { PLANS } from "@/lib/plans";
 
+async function getAuthorizedAgent(req: NextRequest) {
+  const token = req.cookies.get("token")?.value;
+
+  if (!token) {
+    return null;
+  }
+
+  try {
+    const decoded = jwt.verify(
+      token,
+      process.env.JWT_SECRET || "dev_secret_key"
+    ) as jwt.JwtPayload;
+
+    if (!decoded.id) return null;
+
+    return await prisma.agent.findUnique({
+      where: { id: Number(decoded.id) },
+      select: { id: true, role: true, plan: true },
+    });
+  } catch {
+    return null;
+  }
+}
 
 export async function PUT(
-  req: Request,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const agent = await getAuthorizedAgent(req);
+
+    if (!agent) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized. Please log in again." },
+        { status: 401 }
+      );
+    }
+
     const { id } = await params;
+    const landId = Number(id);
+
+    if (!Number.isInteger(landId) || landId <= 0) {
+      return NextResponse.json(
+        { success: false, error: "Invalid listing ID." },
+        { status: 400 }
+      );
+    }
 
     const body = await req.json();
 
+    const existingLand = await prisma.land.findUnique({
+      where: { id: landId },
+      include: { images: true },
+    });
+
+    if (!existingLand) {
+      return NextResponse.json(
+        { success: false, error: "Listing not found." },
+        { status: 404 }
+      );
+    }
+
+    if (
+      agent.role !== "masterlister" &&
+      existingLand.agentId !== agent.id
+    ) {
+      return NextResponse.json(
+        { success: false, error: "You are not allowed to edit this listing." },
+        { status: 403 }
+      );
+    }
+
+    if (body.images !== undefined && !Array.isArray(body.images)) {
+      return NextResponse.json(
+        { success: false, error: "Invalid photo list." },
+        { status: 400 }
+      );
+    }
+
+    const newImages: string[] = body.images || [];
+
+    const validImageUrl =
+      /^\/api\/media\/lands\/[0-9a-f-]{36}\.(jpg|png|webp|gif)$/i;
+
+    if (newImages.some((url) =>
+      typeof url !== "string" || !validImageUrl.test(url)
+    )) {
+      return NextResponse.json(
+        { success: false, error: "Invalid uploaded photo address." },
+        { status: 400 }
+      );
+    }
+
+    if (agent.role !== "masterlister" && newImages.length > 0) {
+      const planConfig =
+        PLANS[agent.plan as keyof typeof PLANS] || PLANS.starter;
+
+      if (existingLand.images.length + newImages.length > planConfig.photos) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Your ${planConfig.name} plan allows ${planConfig.photos} photos per listing.`,
+          },
+          { status: 403 }
+        );
+      }
+    }
+
     const land = await prisma.land.update({
-      where: {
-        id: Number(id),
-      },
+      where: { id: landId },
       data: {
         title: body.title,
         location: body.location,
@@ -24,67 +122,98 @@ export async function PUT(
         propertyType: body.propertyType || null,
         acreage: Number(body.acreage) || 0,
         areaValue:
-           body.areaValue !== undefined && body.areaValue !== null
+          body.areaValue !== undefined && body.areaValue !== null
             ? Number(body.areaValue)
             : null,
         areaUnit: body.areaUnit || "acre",
         price: body.price,
         description: body.description,
         whatsapp: body.whatsapp,
+
+        ...(newImages.length > 0 && {
+          images: {
+            create: newImages.map((url, index) => ({
+              url,
+              isCover:
+                existingLand.images.length === 0 && index === 0,
+            })),
+          },
+        }),
       },
+      include: { images: true },
     });
 
     return NextResponse.json({
       success: true,
       land,
     });
-
   } catch (err) {
     console.error("UPDATE LAND ERROR:", err);
 
     return NextResponse.json(
-      {
-        success: false,
-        error: "Failed to update land",
-      },
-      {
-        status: 500,
-      }
+      { success: false, error: "Failed to update land." },
+      { status: 500 }
     );
   }
 }
 
-
-
 export async function DELETE(
-  req: Request,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const agent = await getAuthorizedAgent(req);
+
+    if (!agent) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized. Please log in again." },
+        { status: 401 }
+      );
+    }
+
     const { id } = await params;
+    const landId = Number(id);
+
+    if (!Number.isInteger(landId) || landId <= 0) {
+      return NextResponse.json(
+        { success: false, error: "Invalid listing ID." },
+        { status: 400 }
+      );
+    }
+
+    const existingLand = await prisma.land.findUnique({
+      where: { id: landId },
+      select: { id: true, agentId: true },
+    });
+
+    if (!existingLand) {
+      return NextResponse.json(
+        { success: false, error: "Listing not found." },
+        { status: 404 }
+      );
+    }
+
+    if (
+      agent.role !== "masterlister" &&
+      existingLand.agentId !== agent.id
+    ) {
+      return NextResponse.json(
+        { success: false, error: "You are not allowed to delete this listing." },
+        { status: 403 }
+      );
+    }
 
     await prisma.land.delete({
-      where: {
-        id: Number(id),
-      },
+      where: { id: landId },
     });
 
-    return NextResponse.json({
-      success: true,
-    });
-
+    return NextResponse.json({ success: true });
   } catch (err) {
-
     console.error("DELETE LAND ERROR:", err);
 
     return NextResponse.json(
-      {
-        success: false,
-        error: "Failed to delete",
-      },
-      {
-        status: 500,
-      }
+      { success: false, error: "Failed to delete listing." },
+      { status: 500 }
     );
   }
 }
