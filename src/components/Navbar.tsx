@@ -250,7 +250,13 @@ export default function Navbar() {
 
         @media (max-width: 768px) {
           .propvest-overlay-nav {
+            position: relative;
+            top: auto;
+            left: auto;
+            width: 100%;
             padding: 12px 14px;
+            flex-wrap: wrap;
+            background: #101D3A;
           }
 
           .propvest-logo {
@@ -269,14 +275,14 @@ export default function Navbar() {
 
           .propvest-navbar-links.propvest-mobile-nav {
             display: flex;
-            position: absolute;
-            top: 68px;
-            left: 12px;
-            right: 12px;
+            position: static;
+            flex: 0 0 100%;
+            width: 100%;
             flex-direction: column;
             align-items: stretch;
             padding: 14px;
             gap: 10px;
+            box-sizing: border-box;
             background: #101D3A;
             border: 1px solid #D6B779;
             border-radius: 12px;
