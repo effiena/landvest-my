@@ -24,6 +24,19 @@ function formatPropertyPrice(value: unknown) {
   })}`;
 }
 
+function getMonthlyInstallment(value: unknown): string | null {
+  const amount = Number(String(value ?? "").replace(/[^0-9.]/g, ""));
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+
+  const principal = amount * 0.9;
+  const monthlyRate = 0.042 / 12;
+  const months = 35 * 12;
+  const monthly =
+    principal * monthlyRate / (1 - Math.pow(1 + monthlyRate, -months));
+
+  return `RM ${Math.round(monthly).toLocaleString("en-MY")}/month`;
+}
+
 export default async function ListingsPage() {
   const lands = await prisma.land.findMany({
     orderBy: {
@@ -46,9 +59,33 @@ export default async function ListingsPage() {
             }}
           >
             <h2>{land.title}</h2>
-            <p>{land.location} • {land.state}</p>
-            <p>Acreage: {land.acreage}</p>
-            <p><b>{formatPropertyPrice(land.price)}</b></p>
+            <p>{[land.location, land.city, land.state].filter(Boolean).join(" • ")}</p>
+            <p>
+              {land.propertyType || land.propertyCategory || "Property"}
+              {land.tenure ? ` • ${land.tenure}` : ""}
+              {land.lotType ? ` • ${land.lotType}` : ""}
+            </p>
+
+            <p><b>Asking Price: {formatPropertyPrice(land.price)}</b></p>
+
+            {getMonthlyInstallment(land.price) && (
+              <p>
+                <b>Estimated Installment: {getMonthlyInstallment(land.price)}</b>
+                <small> (90% loan, 35 years, 4.2% annual interest)</small>
+              </p>
+            )}
+
+            <p>
+              {land.builtUpSize ? `Built-up: ${land.builtUpSize.toLocaleString("en-MY")} sqft` : ""}
+              {land.bedrooms != null ? ` • ${land.bedrooms} Bedrooms` : ""}
+              {land.bathrooms != null ? ` • ${land.bathrooms} Bathrooms` : ""}
+            </p>
+
+            {land.marketValue && (
+              <p>Market Value: {formatPropertyPrice(land.marketValue)}</p>
+            )}
+
+            {land.acreage > 0 && <p>Land Area: {land.acreage}</p>}
 
             <p style={{ marginTop: 8 }}>{land.description}</p>
 

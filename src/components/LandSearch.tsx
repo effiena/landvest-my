@@ -747,6 +747,56 @@ export default function LandSearch({ lands }: { lands: any[] }) {
                   </p>
                 )}
 
+                {selectedLand.builtUpSize != null && (
+                  <p style={styles.detailText}>
+                    📏 Built-up Size: {Number(selectedLand.builtUpSize).toLocaleString("en-MY")} sqft
+                  </p>
+                )}
+
+                {(selectedLand.bedrooms != null || selectedLand.bathrooms != null) && (
+                  <p style={styles.detailText}>
+                    🛏️ {selectedLand.bedrooms ?? "—"} Bedrooms
+                    {" • "}
+                    🚿 {selectedLand.bathrooms ?? "—"} Bathrooms
+                  </p>
+                )}
+
+                {selectedLand.tenure && (
+                  <p style={styles.detailText}>
+                    📄 {selectedLand.tenure}
+                  </p>
+                )}
+
+                {selectedLand.lotType && (
+                  <p style={styles.detailText}>
+                    🏷️ {selectedLand.lotType}
+                  </p>
+                )}
+
+                {selectedLand.marketValue && (
+                  <p style={styles.detailText}>
+                    🏦 Market Value: {formatPropertyPrice(selectedLand.marketValue)}
+                  </p>
+                )}
+
+                {(() => {
+                  const amount = Number(String(selectedLand.price ?? "").replace(/[^0-9.]/g, ""));
+                  if (!Number.isFinite(amount) || amount <= 0) return null;
+
+                  const principal = amount * 0.9;
+                  const monthlyRate = 0.042 / 12;
+                  const months = 35 * 12;
+                  const monthly = principal * monthlyRate /
+                    (1 - Math.pow(1 + monthlyRate, -months));
+
+                  return (
+                    <p style={styles.detailText}>
+                      💰 Estimated Installment: RM {Math.round(monthly).toLocaleString("en-MY")}/month
+                      <small> (90% loan, 35 years, 4.2% interest)</small>
+                    </p>
+                  );
+                })()}
+
                 <p style={styles.detailText}>
                   📐 {formatLandArea(selectedLand)}
                 </p>

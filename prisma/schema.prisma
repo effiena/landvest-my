@@ -72,7 +72,7 @@ model WantToSell {
   ownerName           String
   whatsapp            String
   email               String?
-  state               String
+  state               String   @default("")
   city                String
   propertyAddress     String
   propertyType        String?
@@ -128,6 +128,17 @@ model Land {
   areaValue        Float?
   areaUnit         String?
   city             String?
+  listingType      String      @default("SALE")
+  monthlyRent      Float?
+  bedrooms         Int?
+  bathrooms        Int?
+  furnishing       String?
+  rentalDeposit    String?
+  availability     String?
+  tenure           String?
+  lotType          String?
+  builtUpSize      Float?
+  marketValue      String?
   agent            Agent       @relation(fields: [agentId], references: [id])
   images           LandImage[]
 }

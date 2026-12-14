@@ -120,6 +120,12 @@ export async function PUT(
         state: body.state,
         propertyCategory: body.propertyCategory || null,
         propertyType: body.propertyType || null,
+        bedrooms: body.bedrooms !== "" && body.bedrooms != null ? Number(body.bedrooms) : null,
+        bathrooms: body.bathrooms !== "" && body.bathrooms != null ? Number(body.bathrooms) : null,
+        tenure: body.tenure || null,
+        lotType: body.lotType || null,
+        builtUpSize: body.builtUpSize !== "" && body.builtUpSize != null ? Number(body.builtUpSize) : null,
+        marketValue: body.marketValue || null,
         acreage: Number(body.acreage) || 0,
         areaValue:
           body.areaValue !== undefined && body.areaValue !== null

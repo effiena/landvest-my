@@ -884,6 +884,12 @@ export default function AdminClient({
     state: "",
     propertyCategory: "",
     propertyType: "",
+    bedrooms: "",
+    bathrooms: "",
+    tenure: "",
+    lotType: "",
+    builtUpSize: "",
+    marketValue: "",
     areaValue: "",
     areaUnit: "acre",
     price: "",
@@ -1042,6 +1048,121 @@ export default function AdminClient({
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
+  const handleAutoFill = () => {
+    const text = importText.trim();
+
+    if (!text) {
+      alert("Please paste a property advertisement first.");
+      return;
+    }
+
+    setImportLoading(true);
+
+    try {
+      const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      const updates: Record<string, string> = {};
+
+      const firstLine = lines.find((line) =>
+        !/^(rm|price|selling price|asking price|market value|mv)\b/i.test(line)
+      );
+
+      if (firstLine) {
+        updates.title = firstLine.replace(/[*_]/g, "").trim();
+      }
+
+      const askingLine = lines.find((line) =>
+        /(selling price|asking price|price|for sale|harga jual)/i.test(line) &&
+        !/(market value|bank value|\bmv\b)/i.test(line)
+      );
+
+      const moneyPattern = /(?:rm\s*)?([\d,]+(?:\.\d{1,2})?)/i;
+      let askingMatch = askingLine?.match(moneyPattern);
+
+      if (!askingMatch) {
+        const fallbackLine = lines.find((line) =>
+          /rm\s*[\d,]+/i.test(line) &&
+          !/(market value|bank value|\bmv\b)/i.test(line)
+        );
+        askingMatch = fallbackLine?.match(moneyPattern);
+      }
+
+      if (askingMatch) updates.price = askingMatch[1].replace(/,/g, "");
+
+      const mvLine = lines.find((line) =>
+        /(market value|bank value|\bmv\b)/i.test(line)
+      );
+      const mvMatch = mvLine?.match(moneyPattern);
+      if (mvMatch) updates.marketValue = `RM${mvMatch[1]}`;
+
+      if (/\bfreehold\b/i.test(text)) updates.tenure = "Freehold";
+      else if (/\bleasehold\b/i.test(text)) updates.tenure = "Leasehold";
+
+      if (/international lot/i.test(text)) updates.lotType = "International Lot";
+      else if (/non[- ]?bumi/i.test(text)) updates.lotType = "Non-Bumi Lot";
+      else if (/malay reserved|reserved land/i.test(text)) updates.lotType = "Malay Reserved";
+      else if (/\bbumi\b/i.test(text)) updates.lotType = "Bumi Lot";
+
+      const builtUpMatch = text.match(
+        /(?:built[- ]?up|build[- ]?up|building size)\s*[:\-]?\s*([\d,]+)\s*(?:sq\.?\s*ft|sqft|sf)?/i
+      );
+      if (builtUpMatch) {
+        updates.builtUpSize = builtUpMatch[1].replace(/,/g, "");
+      }
+
+      const bedroomMatch = text.match(
+        /(\d+)\s*(?:bedrooms?|beds?|bilik tidur)\b/i
+      );
+      if (bedroomMatch) updates.bedrooms = bedroomMatch[1];
+
+      const bathroomMatch = text.match(
+        /(\d+)\s*(?:bathrooms?|baths?|bilik air)\b/i
+      );
+      if (bathroomMatch) updates.bathrooms = bathroomMatch[1];
+
+      const propertyTypes = [
+        { pattern: /semi[- ]?d/i, category: "HOUSE", type: "Semi-D" },
+        { pattern: /terrace|terraced/i, category: "HOUSE", type: "Terrace House" },
+        { pattern: /bungalow/i, category: "HOUSE", type: "Bungalow" },
+        { pattern: /cluster house/i, category: "HOUSE", type: "Cluster House" },
+        { pattern: /townhouse/i, category: "HOUSE", type: "Townhouse" },
+        { pattern: /service residence/i, category: "HIGH_RISE", type: "Service Residence" },
+        { pattern: /condominium|condo/i, category: "HIGH_RISE", type: "Condominium" },
+        { pattern: /apartment/i, category: "HIGH_RISE", type: "Apartment" },
+        { pattern: /\bflat\b/i, category: "HIGH_RISE", type: "Flat" },
+        { pattern: /agricultural land/i, category: "LAND", type: "Agricultural Land" },
+        { pattern: /residential land/i, category: "LAND", type: "Residential Land" },
+        { pattern: /commercial land/i, category: "LAND", type: "Commercial Land" },
+        { pattern: /industrial land/i, category: "LAND", type: "Industrial Land" },
+        { pattern: /shoplot|shop lot/i, category: "COMMERCIAL", type: "Shoplot" },
+        { pattern: /factory/i, category: "COMMERCIAL", type: "Factory" },
+        { pattern: /warehouse/i, category: "COMMERCIAL", type: "Warehouse" },
+        { pattern: /\boffice\b/i, category: "COMMERCIAL", type: "Office" },
+      ];
+
+      const matchedType = propertyTypes.find((item) => item.pattern.test(text));
+      if (matchedType) {
+        updates.propertyCategory = matchedType.category;
+        updates.propertyType = matchedType.type;
+      }
+
+      const locationLine = lines.find((line) =>
+        /\b(taman|jalan|bandar|kampung|kg\.|skudai|senai|pasir gudang|johor|kulai|masai|permas)\b/i.test(line)
+      );
+
+      if (locationLine) updates.location = locationLine.replace(/[*_]/g, "").trim();
+
+      updates.description = text;
+
+      setForm((current) => ({ ...current, ...updates }));
+      alert("Autofill completed. Please review all extracted details before saving.");
+    } catch (error) {
+      console.error(error);
+      alert("Unable to autofill this advertisement. Please enter the details manually.");
+    } finally {
+      setImportLoading(false);
+    }
+  };
+
   const uploadImages = async (files: FileList | null) => {
     if (!files || files.length === 0) return [];
 
@@ -1142,6 +1263,12 @@ export default function AdminClient({
       state: land.state,
       propertyCategory: land.propertyCategory || "",
       propertyType: land.propertyType || "",
+      bedrooms: land.bedrooms ?? "",
+      bathrooms: land.bathrooms ?? "",
+      tenure: land.tenure || "",
+      lotType: land.lotType || "",
+      builtUpSize: land.builtUpSize ?? "",
+      marketValue: land.marketValue || "",
       areaValue: land.areaValue ?? land.acreage ?? "",
       areaUnit: land.areaUnit ?? "acre",
       price: land.price,
@@ -3079,6 +3206,35 @@ export default function AdminClient({
           </h2>
 
           <div className="propvest-admin-form" style={styles.form}>
+            <div style={{
+              padding: 16,
+              border: "1px solid #d8dee8",
+              borderRadius: 10,
+              background: "#f8fafc",
+            }}>
+              <h3 style={{ margin: "0 0 8px", color: "#0b1f3a" }}>
+                Paste Property Advertisement
+              </h3>
+              <p style={{ margin: "0 0 10px", fontSize: 13, color: "#64748b" }}>
+                Paste an existing listing. We will extract available details for you to review.
+              </p>
+              <textarea
+                value={importText}
+                onChange={(e) => setImportText(e.target.value)}
+                placeholder="Paste your property advertisement here..."
+                rows={7}
+                style={{ ...styles.textarea, width: "100%", boxSizing: "border-box" }}
+              />
+              <button
+                type="button"
+                onClick={handleAutoFill}
+                disabled={importLoading}
+                style={{ ...styles.primaryBtn, width: "100%", marginTop: 10 }}
+              >
+                {importLoading ? "Extracting Details..." : "✨ Auto-Fill Details"}
+              </button>
+            </div>
+
             <input name="title" placeholder="Title" value={form.title} onChange={handleChange} style={styles.input} />
             <input name="location" placeholder="Location" value={form.location} onChange={handleChange} style={styles.input} />
             <input name="city" placeholder="City" value={form.city} onChange={handleChange} style={styles.input} />
@@ -3151,6 +3307,69 @@ export default function AdminClient({
               )}
             </select>
 
+            <input
+              name="builtUpSize"
+              type="number"
+              min="0"
+              placeholder="Built-up Size (sqft)"
+              value={form.builtUpSize}
+              onChange={handleChange}
+              style={styles.input}
+            />
+
+            <div style={styles.areaRow}>
+              <input
+                name="bedrooms"
+                type="number"
+                min="0"
+                placeholder="Bedrooms"
+                value={form.bedrooms}
+                onChange={handleChange}
+                style={styles.areaInput}
+              />
+              <input
+                name="bathrooms"
+                type="number"
+                min="0"
+                placeholder="Bathrooms"
+                value={form.bathrooms}
+                onChange={handleChange}
+                style={styles.areaInput}
+              />
+            </div>
+
+            <select
+              name="tenure"
+              value={form.tenure}
+              onChange={handleChange}
+              style={styles.input}
+            >
+              <option value="">Select Tenure</option>
+              <option value="Freehold">Freehold</option>
+              <option value="Leasehold">Leasehold</option>
+            </select>
+
+            <select
+              name="lotType"
+              value={form.lotType}
+              onChange={handleChange}
+              style={styles.input}
+            >
+              <option value="">Select Lot Type</option>
+              <option value="Bumi Lot">Bumi Lot</option>
+              <option value="Non-Bumi Lot">Non-Bumi Lot</option>
+              <option value="International Lot">International Lot</option>
+              <option value="Malay Reserved">Malay Reserved</option>
+            </select>
+
+            <input
+              name="marketValue"
+              placeholder="Market Value (e.g. RM420,000)"
+              value={form.marketValue}
+              onChange={handleChange}
+              style={styles.input}
+            />
+
             <div style={styles.areaRow}>
               <input
                 name="areaValue"
@@ -3210,6 +3429,33 @@ export default function AdminClient({
                 }}
               />
             </div>
+
+            <div style={{
+              padding: 12,
+              borderRadius: 8,
+              background: "#f0fdf4",
+              border: "1px solid #bbf7d0",
+              color: "#166534",
+              fontSize: 14,
+            }}>
+              <strong>Estimated Monthly Installment</strong>
+              <div style={{ fontSize: 22, fontWeight: 700, marginTop: 4 }}>
+                {(() => {
+                  const amount = Number(String(form.price || "").replace(/[^0-9.]/g, ""));
+                  if (!Number.isFinite(amount) || amount <= 0) return "—";
+
+                  const principal = amount * 0.9;
+                  const monthlyRate = 0.042 / 12;
+                  const months = 35 * 12;
+                  const monthly = principal * monthlyRate /
+                    (1 - Math.pow(1 + monthlyRate, -months));
+
+                  return `RM ${Math.round(monthly).toLocaleString("en-MY")}/month`;
+                })()}
+              </div>
+              <small>Based on 90% loan, 35 years and 4.2% annual interest. Estimate only, based on asking price.</small>
+            </div>
+
             <input name="whatsapp" placeholder="WhatsApp" value={form.whatsapp} onChange={handleChange} style={styles.input} />
 
             <textarea
@@ -3261,6 +3507,12 @@ export default function AdminClient({
                     state: "",
                     propertyCategory: "",
                     propertyType: "",
+                    bedrooms: "",
+                    bathrooms: "",
+                    tenure: "",
+                    lotType: "",
+                    builtUpSize: "",
+                    marketValue: "",
                     areaValue: "",
                     areaUnit: "acre",
                     price: "",

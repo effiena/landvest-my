@@ -17,6 +17,12 @@ export async function POST(req: NextRequest) {
       state,
       propertyCategory,
       propertyType,
+      bedrooms,
+      bathrooms,
+      tenure,
+      lotType,
+      builtUpSize,
+      marketValue,
       areaValue,
       areaUnit,
       acreage,
@@ -185,6 +191,12 @@ export async function POST(req: NextRequest) {
 
         propertyCategory: propertyCategory?.trim() || null,
         propertyType: propertyType?.trim() || null,
+        bedrooms: bedrooms !== "" && bedrooms != null ? Number(bedrooms) : null,
+        bathrooms: bathrooms !== "" && bathrooms != null ? Number(bathrooms) : null,
+        tenure: tenure?.trim() || null,
+        lotType: lotType?.trim() || null,
+        builtUpSize: builtUpSize !== "" && builtUpSize != null ? Number(builtUpSize) : null,
+        marketValue: marketValue?.trim() || null,
 
         acreage: Number(acreage) || 0,
 
