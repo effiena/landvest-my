@@ -20,42 +20,65 @@ export default function Navbar() {
     window.location.href = "/";
   };
 
-  const closeMenu = () => {
-    setMenuOpen(false);
-  };
+  const closeMenu = () => setMenuOpen(false);
 
   return (
-    <nav style={styles.nav}>
-      {/* LOGO */}
+    <nav className="propvest-overlay-nav">
       <Link
         href="/"
         onClick={closeMenu}
-        style={styles.logoButton}
+        className="propvest-logo"
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "12px 22px",
+          background: "rgba(12, 29, 55, 0.48)",
+          color: "#FFFFFF",
+          border: "1px solid rgba(214, 183, 121, 0.85)",
+          borderRadius: "12px",
+          boxShadow: "0 8px 24px rgba(0,0,0,0.22)",
+          textDecoration: "none",
+          fontWeight: 900,
+
+            backdropFilter: "blur(14px)",
+            WebkitBackdropFilter: "blur(14px)",}}
       >
         PropVest
       </Link>
 
-      {/* MOBILE MENU BUTTON */}
       <button
         className="propvest-navbar-menu"
         type="button"
         onClick={() => setMenuOpen((open) => !open)}
         aria-label="Toggle navigation menu"
         aria-expanded={menuOpen}
-        style={styles.menuButton}
       >
         {menuOpen ? "✕" : "☰"}
       </button>
 
-      {/* NAVIGATION */}
-      <div
-        className={`propvest-navbar-links ${menuOpen ? "propvest-mobile-nav" : ""}`}
-        style={styles.right}
-      >
+      <div className={`propvest-navbar-links ${menuOpen ? "propvest-mobile-nav" : ""}`}>
         <Link
           href="/admin"
           onClick={closeMenu}
-          style={styles.wtbBtn}
+          className="propvest-dashboard"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "13px 18px",
+            minHeight: "46px",
+            boxSizing: "border-box",
+            background: "rgba(20, 90, 67, 0.48)",
+            color: "#FFFFFF",
+            border: "1px solid rgba(190, 225, 205, 0.65)",
+            borderRadius: "10px",
+            boxShadow: "0 8px 24px rgba(0,0,0,0.22)",
+            textDecoration: "none",
+            fontWeight: 800,
+
+            backdropFilter: "blur(14px)",
+            WebkitBackdropFilter: "blur(14px)",}}
         >
           Dashboard
         </Link>
@@ -63,7 +86,24 @@ export default function Navbar() {
         <Link
           href="/membership"
           onClick={closeMenu}
-          style={styles.memberBtn}
+          className="propvest-member"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "13px 18px",
+            minHeight: "46px",
+            boxSizing: "border-box",
+            background: "rgba(214, 183, 121, 0.48)",
+            color: "#FFFFFF",
+            border: "1px solid rgba(255, 239, 205, 0.85)",
+            borderRadius: "10px",
+            boxShadow: "0 8px 24px rgba(0,0,0,0.22)",
+            textDecoration: "none",
+            fontWeight: 800,
+
+            backdropFilter: "blur(14px)",
+            WebkitBackdropFilter: "blur(14px)",}}
         >
           ⭐ Be a PropVest Member
         </Link>
@@ -72,168 +112,185 @@ export default function Navbar() {
           <Link
             href="/login"
             onClick={closeMenu}
-            style={styles.btn}
+            className="propvest-login"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "13px 22px",
+              minHeight: "46px",
+              boxSizing: "border-box",
+              background: "rgba(255, 255, 255, 0.32)",
+              color: "#FFFFFF",
+              border: "1px solid rgba(255, 255, 255, 0.75)",
+              borderRadius: "10px",
+              boxShadow: "0 8px 24px rgba(0,0,0,0.22)",
+              textDecoration: "none",
+              fontWeight: 800,
+
+            backdropFilter: "blur(14px)",
+            WebkitBackdropFilter: "blur(14px)",}}
           >
             Login
           </Link>
         ) : (
-          <>
-            <button
-              onClick={handleLogout}
-              style={styles.logout}
-            >
-              Logout
-            </button>
-          </>
+          <button
+            onClick={handleLogout}
+            className="propvest-login"
+            style={{
+              padding: "13px 22px",
+              minHeight: "46px",
+              boxSizing: "border-box",
+              background: "rgba(255, 255, 255, 0.32)",
+              color: "#FFFFFF",
+              border: "1px solid rgba(255, 255, 255, 0.75)",
+              borderRadius: "10px",
+              boxShadow: "0 8px 24px rgba(0,0,0,0.22)",
+              fontWeight: 800,
+              cursor: "pointer",
+
+            backdropFilter: "blur(14px)",
+            WebkitBackdropFilter: "blur(14px)",}}
+          >
+            Logout
+          </button>
         )}
       </div>
-    </nav>
-  );
-}
 
-/* ================= STYLES ================= */
+      <style jsx>{`
+        .propvest-overlay-nav {
+          position: absolute;
+          top: 0;
+          left: 0;
+          width: 100%;
+          box-sizing: border-box;
+          z-index: 1000;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 20px 4%;
+          gap: 16px;
+        }
 
-const styles: any = {
-  nav: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    padding: "14px 24px",
-    background: "#101D3A",
-    position: "sticky",
-    top: 0,
-    zIndex: 1000,
-    boxSizing: "border-box",
-    width: "100%",
-  },
+        .propvest-logo {
+          color: #fff;
+          font-size: 25px;
+          font-weight: 900;
+          text-decoration: none;
+          padding: 10px 20px;
+          border: 2px solid #D6B779;
+          border-radius: 10px;
+          background: #101D3A;
+          white-space: nowrap;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          box-shadow: 0 4px 12px rgba(0,0,0,.3);
+        }
 
-  logoButton: {
-    padding: "8px 16px",
-    borderRadius: 12,
-    background: "rgba(247,245,239,0.10)",
-    border: "1px solid rgba(214,183,121,0.55)",
-    color: "#F7F5EF",
-    fontWeight: 800,
-    fontSize: 20,
-    textDecoration: "none",
-    boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
-  },
+        .propvest-navbar-links {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
 
-  right: {
-    display: "flex",
-    gap: 10,
-    alignItems: "center",
-  },
+        .propvest-navbar-links a,
+        .propvest-navbar-links button {
+          padding: 12px 18px;
+          min-height: 46px;
+          box-sizing: border-box;
+          border-radius: 10px;
+          font-weight: 800;
+          text-decoration: none;
+          border: 2px solid #D6B779;
+          cursor: pointer;
+          white-space: nowrap;
+          font-size: 14px;
+          min-height: 42px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          box-shadow: 0 4px 12px rgba(0,0,0,.22);
+          transition: transform .2s ease, box-shadow .2s ease;
+        }
 
-  mobileOpen: {
-    display: "flex",
-  },
+        .propvest-dashboard {
+          background: #145A43;
+          color: #fff;
+        }
 
-  menuButton: {
-    display: "none",
-    background: "#145A43",
-    color: "#FFFFFF",
-    border: "none",
-    borderRadius: 8,
-    width: 42,
-    height: 42,
-    fontSize: 22,
-    cursor: "pointer",
-    alignItems: "center",
-    justifyContent: "center",
-  },
+        .propvest-member {
+          background: #D6B779;
+          color: #172033;
+        }
 
-  wtbBtn: {
-    background: "#145A43",
-    color: "#FFFFFF",
-    padding: "9px 13px",
-    borderRadius: 7,
-    fontWeight: "bold",
-    textDecoration: "none",
-    whiteSpace: "nowrap",
-  },
+        .propvest-login {
+          background: #F7F5EF;
+          color: #101D3A;
+        }
 
-  memberBtn: {
-    background: "#D6B779",
-    color: "#FFFFFF",
-    padding: "9px 13px",
-    borderRadius: 7,
-    fontWeight: "bold",
-    textDecoration: "none",
-    whiteSpace: "nowrap",
-  },
+        .propvest-navbar-links a:hover,
+        .propvest-navbar-links button:hover,
+        .propvest-logo:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 7px 16px rgba(0,0,0,.35);
+        }
 
-  btn: {
-    background: "#F7F5EF",
-    color: "#0F172A",
-    padding: "9px 15px",
-    borderRadius: 7,
-    fontWeight: "bold",
-    textDecoration: "none",
-    whiteSpace: "nowrap",
-    border: "none",
-  },
-
-  logout: {
-    background: "#F7F5EF",
-    border: "none",
-    color: "#0F172A",
-    padding: "9px 15px",
-    borderRadius: 7,
-    cursor: "pointer",
-    fontWeight: "bold",
-    whiteSpace: "nowrap",
-  },
-};
-
-if (typeof document !== "undefined") {
-  const styleId = "propvest-navbar-mobile-style";
-
-  if (!document.getElementById(styleId)) {
-    const style = document.createElement("style");
-    style.id = styleId;
-
-    style.textContent = `
-      @media (max-width: 768px) {
         .propvest-navbar-menu {
-          display: none !important;
+          display: none;
+          background: #101D3A;
+          color: #fff;
+          border: 1px solid #D6B779;
+          border-radius: 8px;
+          width: 44px;
+          height: 44px;
+          font-size: 23px;
+          cursor: pointer;
         }
 
         @media (max-width: 768px) {
+          .propvest-overlay-nav {
+            padding: 12px 14px;
+          }
+
+          .propvest-logo {
+            font-size: 20px;
+          }
+
           .propvest-navbar-menu {
-            display: flex !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
           }
 
           .propvest-navbar-links {
-            display: none !important;
+            display: none;
           }
 
           .propvest-navbar-links.propvest-mobile-nav {
-            display: flex !important;
+            display: flex;
             position: absolute;
-            top: 70px;
+            top: 68px;
             left: 12px;
             right: 12px;
             flex-direction: column;
             align-items: stretch;
-            gap: 10px;
             padding: 14px;
-            background: #FFFFFF;
-            border: 1px solid rgba(214,183,121,.35);
-            border-radius: 14px;
-            box-shadow: 0 12px 30px rgba(0,0,0,0.12);
+            gap: 10px;
+            background: #101D3A;
+            border: 1px solid #D6B779;
+            border-radius: 12px;
+            box-shadow: 0 12px 30px rgba(0,0,0,.3);
           }
 
           .propvest-navbar-links a,
           .propvest-navbar-links button {
+            text-align: center;
             width: 100%;
             box-sizing: border-box;
-            text-align: center;
           }
         }
-      }
-    `;
-
-    document.head.appendChild(style);
-  }
+      `}</style>
+    </nav>
+  );
 }

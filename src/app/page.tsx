@@ -82,22 +82,21 @@ export default async function Home() {
 
   return (
     <main style={styles.page}>
-      <Navbar />
-
-      {/* HERO */}
+      {/* HERO BANNER WITH OVERLAY NAVIGATION */}
       <section style={styles.hero}>
-        <div style={styles.hero}>
-          <h1 style={styles.heroTitle}>
-            PropVest Malaysia
-          </h1>
+        <Navbar />
 
-          <p style={styles.formerBrand}>
-            Formerly known as LandVest
-          </p>
-
-          <p style={styles.heroSubtitle}>
-            Discover Home. Explores Land. Unlock Opportunities.
-          </p>
+        <div style={styles.bannerImage}>
+          <img
+            src="/propvest-banner.png"
+            alt="PropVest Malaysia - Yoori and Mdm Della"
+            style={{
+              display: "block",
+              width: "100%",
+              height: "auto",
+              objectFit: "contain",
+            }}
+          />
         </div>
 
         <div style={styles.actions}>
@@ -108,7 +107,6 @@ export default async function Home() {
 
             <SellPropertyButton />
           </div>
-
         </div>
       </section>
 
@@ -130,10 +128,16 @@ const styles: any = {
 
   /* HERO */
 hero: {
+  position: "relative",
   textAlign: "center",
-  padding: "45px 20px 30px",
+  padding: "0 0 30px",
   width: "100%",
   boxSizing: "border-box",
+},
+
+bannerImage: {
+  width: "100%",
+  lineHeight: 0,
 },
 
   title: {
