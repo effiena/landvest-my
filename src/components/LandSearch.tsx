@@ -640,6 +640,41 @@ export default function LandSearch({ lands }: { lands: any[] }) {
                 📐 {formatLandArea(land)}
               </p>
 
+              {(land.bedrooms != null || land.bathrooms != null) && (
+                <p style={{ ...styles.text, margin: "5px 0", fontSize: 14 }}>
+                  🛏️ {land.bedrooms ?? "—"} Bedrooms
+                  {" • "}
+                  🚿 {land.bathrooms ?? "—"} Bathrooms
+                </p>
+              )}
+
+              {(land.lotType || land.tenure) && (
+                <p style={{ ...styles.text, margin: "5px 0", fontSize: 14 }}>
+                  🏷️ {[land.lotType, land.tenure].filter(Boolean).join(" • ")}
+                </p>
+              )}
+
+              {(() => {
+                const amount = Number(
+                  String(land.price ?? "").replace(/[^0-9.]/g, "")
+                );
+
+                if (!Number.isFinite(amount) || amount <= 0) return null;
+
+                const principal = amount * 0.9;
+                const monthlyRate = 0.042 / 12;
+                const months = 35 * 12;
+                const monthly = principal * monthlyRate /
+                  (1 - Math.pow(1 + monthlyRate, -months));
+
+                return (
+                  <p style={{ ...styles.text, margin: "5px 0", fontSize: 14 }}>
+                    💰 Est. RM {Math.round(monthly).toLocaleString("en-MY")}/month
+                    <small> (90% loan, 35 years, 4.2%)</small>
+                  </p>
+                );
+              })()}
+
               <p style={{ ...styles.price, margin: "10px 0 12px" }}>
                 {formatPropertyPrice(land.price)}
               </p>
