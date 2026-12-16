@@ -363,6 +363,14 @@ export default function LandSearch({ lands }: { lands: any[] }) {
   }
 
   @media (max-width: 600px) {
+          .propvest-card-copy-link {
+            padding: 6px 7px !important;
+            font-size: 10px !important;
+            line-height: 1.2 !important;
+            border-radius: 6px !important;
+            white-space: nowrap !important;
+          }
+
           .propvest-sales-category-access {
             margin-left: 8px !important;
             margin-right: 8px !important;
@@ -709,6 +717,7 @@ export default function LandSearch({ lands }: { lands: any[] }) {
 
                 <button
                   type="button"
+                  className="propvest-card-copy-link"
                   style={{ ...styles.copyLink, marginTop: 0, marginLeft: 0, flexShrink: 0 }}
                   onClick={(event) => {
                     event.stopPropagation();
