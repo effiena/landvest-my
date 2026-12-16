@@ -1062,37 +1062,61 @@ export default function AdminClient({
       const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
       const updates: Record<string, string> = {};
 
-      const firstLine = lines.find((line) =>
-        !/^(rm|price|selling price|asking price|market value|mv)\b/i.test(line)
-      );
-
-      if (firstLine) {
-        updates.title = firstLine.replace(/[*_]/g, "").trim();
-      }
-
       const askingLine = lines.find((line) =>
-        /(selling price|asking price|price|for sale|harga jual)/i.test(line) &&
+        /\b(?:selling price|asking price|price|for sale|harga jual)\b/i.test(line) &&
         !/(market value|bank value|\bmv\b)/i.test(line)
       );
 
-      const moneyPattern = /(?:rm\s*)?([\d,]+(?:\.\d{1,2})?)/i;
-      let askingMatch = askingLine?.match(moneyPattern);
+      const moneyPattern =
+        /(?:rm\s*)?(\d[\d,]*(?:\.\d+)?)\s*(million|[km])?\b/i;
 
-      if (!askingMatch) {
+      const parseMoney = (line?: string): string => {
+        if (!line) return "";
+
+        // Prioritise shorthand amounts so WhatsApp timestamps are ignored.
+        const shorthandMatch = line.match(
+          /(\d[\d,]*(?:\.\d+)?)\s*(million|[km])\b/i
+        );
+
+        if (shorthandMatch) {
+          let amount = Number(shorthandMatch[1].replace(/,/g, ""));
+          const suffix = shorthandMatch[2].toLowerCase();
+
+          if (suffix === "k") amount *= 1000;
+          else amount *= 1000000;
+
+          return Number.isFinite(amount) ? String(Math.round(amount)) : "";
+        }
+
+        const regularMatch = line.match(
+          /(?:rm\s*)?(\d[\d,]*(?:\.\d+)?)/i
+        );
+
+        if (!regularMatch) return "";
+
+        const amount = Number(regularMatch[1].replace(/,/g, ""));
+        return Number.isFinite(amount) ? String(Math.round(amount)) : "";
+      };
+
+      let askingPrice = parseMoney(askingLine);
+
+      if (!askingPrice) {
         const fallbackLine = lines.find((line) =>
-          /rm\s*[\d,]+/i.test(line) &&
+          /(?:rm\s*)?\d[\d,]*(?:\.\d+)?\s*(?:k|m|million)\b|rm\s*\d/i.test(line) &&
           !/(market value|bank value|\bmv\b)/i.test(line)
         );
-        askingMatch = fallbackLine?.match(moneyPattern);
+        askingPrice = parseMoney(fallbackLine);
       }
 
-      if (askingMatch) updates.price = askingMatch[1].replace(/,/g, "");
+      if (askingPrice) updates.price = askingPrice;
 
       const mvLine = lines.find((line) =>
         /(market value|bank value|\bmv\b)/i.test(line)
       );
-      const mvMatch = mvLine?.match(moneyPattern);
-      if (mvMatch) updates.marketValue = `RM${mvMatch[1]}`;
+      const marketValue = parseMoney(mvLine);
+      if (marketValue) {
+        updates.marketValue = `RM${Number(marketValue).toLocaleString("en-MY")}`;
+      }
 
       if (/\bfreehold\b/i.test(text)) updates.tenure = "Freehold";
       else if (/\bleasehold\b/i.test(text)) updates.tenure = "Leasehold";
@@ -1102,11 +1126,44 @@ export default function AdminClient({
       else if (/malay reserved|reserved land/i.test(text)) updates.lotType = "Malay Reserved";
       else if (/\bbumi\b/i.test(text)) updates.lotType = "Bumi Lot";
 
-      const builtUpMatch = text.match(
-        /(?:built[- ]?up|build[- ]?up|building size)\s*[:\-]?\s*([\d,]+)\s*(?:sq\.?\s*ft|sqft|sf)?/i
+      // PROPERTY SIZE EXTRACTION
+      // All recognised size/rate values are placed in builtUpSize.
+      const labelledBuiltUpMatch = text.match(
+        /(?:built[- ]?up|build[- ]?up|building size)\s*[:\-]?\s*([\d,]+(?:\.\d+)?)/i
       );
-      if (builtUpMatch) {
-        updates.builtUpSize = builtUpMatch[1].replace(/,/g, "");
+
+      const sqftMatch = text.match(
+        /([\d,]+(?:\.\d+)?)\s*(?:sq\.?\s*ft|sqft|square\s*feet|sf)\b/i
+      );
+
+      const landAreaMatch = text.match(
+        /([\d,]+(?:\.\d+)?)\s*(?:acres?|ekar|hektar|hectare|hectares)\b/i
+      );
+
+      const psfMatch = text.match(
+        /(?:rm\s*)?([\d,]+(?:\.\d+)?)\s*(?:psf|per\s+sq\.?\s*ft)\b/i
+      );
+
+      const dimensionsMatch = text.match(
+        /\b(\d{1,4}(?:,\d{3})?|\d+(?:\.\d+)?)\s*(?:ft|feet|')?\s*[x×]\s*(\d{1,4}(?:,\d{3})?|\d+(?:\.\d+)?)\s*(?:ft|feet|')?\b/i
+      );
+
+      if (labelledBuiltUpMatch) {
+        updates.builtUpSize = labelledBuiltUpMatch[1].replace(/,/g, "");
+      } else if (sqftMatch) {
+        updates.builtUpSize = sqftMatch[1].replace(/,/g, "");
+      } else if (landAreaMatch) {
+        updates.builtUpSize = landAreaMatch[1].replace(/,/g, "");
+      } else if (psfMatch) {
+        updates.builtUpSize = psfMatch[1].replace(/,/g, "");
+      } else if (dimensionsMatch) {
+        const width = Number(dimensionsMatch[1].replace(/,/g, ""));
+        const length = Number(dimensionsMatch[2].replace(/,/g, ""));
+
+        // Avoid interpreting room counts such as 3 x 2 as land dimensions.
+        if (width > 0 && length > 0 && (width > 10 || length > 10)) {
+          updates.builtUpSize = String(width * length);
+        }
       }
 
       const bedroomMatch = text.match(
@@ -1151,7 +1208,44 @@ export default function AdminClient({
 
       if (locationLine) updates.location = locationLine.replace(/[*_]/g, "").trim();
 
-      updates.description = text;
+      // GENERATE PROPERTY TITLE
+      const titleParts: string[] = [];
+
+      if (updates.tenure) {
+        titleParts.push(updates.tenure.toUpperCase());
+      }
+
+      if (updates.bedrooms) {
+        titleParts.push(`${updates.bedrooms} BEDROOMS`);
+      }
+
+      if (updates.location) {
+        titleParts.push(updates.location.toUpperCase());
+      }
+
+      if (updates.price) {
+        const askingPrice = Number(updates.price);
+        const formattedPrice = Number.isFinite(askingPrice)
+          ? `RM${askingPrice.toLocaleString("en-MY", { maximumFractionDigits: 2 })}`
+          : `RM${updates.price}`;
+
+        titleParts.push(formattedPrice);
+      }
+
+      if (titleParts.length > 0) {
+        updates.title = titleParts.join(" | ");
+      }
+
+      const descriptionLines = text.split(/\\r?\\n/);
+      const stopIndex = descriptionLines.findIndex((line) =>
+        /^\\s*(?:remarks?\\s*:|.*\\bcommission\\b.*|.*\\bco[- ]?broke\\b.*|.*\\bagency\\s+fee\\b.*)/i.test(line)
+      );
+
+      updates.description = (
+        stopIndex >= 0
+          ? descriptionLines.slice(0, stopIndex)
+          : descriptionLines
+      ).join("\\n").trim();
 
       setForm((current) => ({ ...current, ...updates }));
       alert("Autofill completed. Please review all extracted details before saving.");
@@ -3449,16 +3543,19 @@ export default function AdminClient({
                   const amount = Number(String(form.price || "").replace(/[^0-9.]/g, ""));
                   if (!Number.isFinite(amount) || amount <= 0) return "—";
 
-                  const principal = amount * 0.9;
-                  const monthlyRate = 0.042 / 12;
                   const months = 35 * 12;
-                  const monthly = principal * monthlyRate /
-                    (1 - Math.pow(1 + monthlyRate, -months));
+                  const calculateMonthly = (principal: number, annualRate: number) => {
+                    const monthlyRate = annualRate / 12;
+                    return principal * monthlyRate /
+                      (1 - Math.pow(1 + monthlyRate, -months));
+                  };
+                  const monthly90 = calculateMonthly(amount * 0.9, 0.04);
+                  const monthly100 = calculateMonthly(amount, 0.045);
 
-                  return `RM ${Math.round(monthly).toLocaleString("en-MY")}/month`;
+                  return `90% Loan (4.0%): RM ${Math.round(monthly90).toLocaleString("en-MY")}/month | Full Loan (4.5%): RM ${Math.round(monthly100).toLocaleString("en-MY")}/month`;
                 })()}
               </div>
-              <small>Based on 90% loan, 35 years and 4.2% annual interest. Estimate only, based on asking price.</small>
+              <small>90% loan at 4.0% and full loan at 4.5%, both over 35 years. Estimates only, based on asking price.</small>
             </div>
 
             <input name="whatsapp" placeholder="WhatsApp" value={form.whatsapp} onChange={handleChange} style={styles.input} />

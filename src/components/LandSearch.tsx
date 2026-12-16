@@ -661,17 +661,21 @@ export default function LandSearch({ lands }: { lands: any[] }) {
 
                 if (!Number.isFinite(amount) || amount <= 0) return null;
 
-                const principal = amount * 0.9;
-                const monthlyRate = 0.042 / 12;
                 const months = 35 * 12;
-                const monthly = principal * monthlyRate /
-                  (1 - Math.pow(1 + monthlyRate, -months));
+                const calculateMonthly = (principal: number, annualRate: number) => {
+                  const monthlyRate = annualRate / 12;
+                  return principal * monthlyRate /
+                    (1 - Math.pow(1 + monthlyRate, -months));
+                };
+                const monthly90 = calculateMonthly(amount * 0.9, 0.04);
+                const monthly100 = calculateMonthly(amount, 0.045);
 
                 return (
-                  <p style={{ ...styles.text, margin: "5px 0", fontSize: 14 }}>
-                    💰 Est. RM {Math.round(monthly).toLocaleString("en-MY")}/month
-                    <small> (90% loan, 35 years, 4.2%)</small>
-                  </p>
+                  <div style={{ ...styles.text, margin: "5px 0", fontSize: 14 }}>
+                    <p>💰 90% Loan (4.0%): RM {Math.round(monthly90).toLocaleString("en-MY")}/month</p>
+                    <p>💰 Full Loan (4.5%): RM {Math.round(monthly100).toLocaleString("en-MY")}/month</p>
+                    <small>35 years • Estimated only</small>
+                  </div>
                 );
               })()}
 
@@ -818,17 +822,21 @@ export default function LandSearch({ lands }: { lands: any[] }) {
                   const amount = Number(String(selectedLand.price ?? "").replace(/[^0-9.]/g, ""));
                   if (!Number.isFinite(amount) || amount <= 0) return null;
 
-                  const principal = amount * 0.9;
-                  const monthlyRate = 0.042 / 12;
                   const months = 35 * 12;
-                  const monthly = principal * monthlyRate /
-                    (1 - Math.pow(1 + monthlyRate, -months));
+                  const calculateMonthly = (principal: number, annualRate: number) => {
+                    const monthlyRate = annualRate / 12;
+                    return principal * monthlyRate /
+                      (1 - Math.pow(1 + monthlyRate, -months));
+                  };
+                  const monthly90 = calculateMonthly(amount * 0.9, 0.04);
+                  const monthly100 = calculateMonthly(amount, 0.045);
 
                   return (
-                    <p style={styles.detailText}>
-                      💰 Estimated Installment: RM {Math.round(monthly).toLocaleString("en-MY")}/month
-                      <small> (90% loan, 35 years, 4.2% interest)</small>
-                    </p>
+                    <div style={styles.detailText}>
+                      <p>💰 90% Loan (4.0%): RM {Math.round(monthly90).toLocaleString("en-MY")}/month</p>
+                      <p>💰 Full Loan (4.5%): RM {Math.round(monthly100).toLocaleString("en-MY")}/month</p>
+                      <small>35 years • Estimated only</small>
+                    </div>
                   );
                 })()}
 

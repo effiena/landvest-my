@@ -28,13 +28,16 @@ function getMonthlyInstallment(value: unknown): string | null {
   const amount = Number(String(value ?? "").replace(/[^0-9.]/g, ""));
   if (!Number.isFinite(amount) || amount <= 0) return null;
 
-  const principal = amount * 0.9;
-  const monthlyRate = 0.042 / 12;
   const months = 35 * 12;
-  const monthly =
-    principal * monthlyRate / (1 - Math.pow(1 + monthlyRate, -months));
+  const calculateMonthly = (principal: number, annualRate: number) => {
+    const monthlyRate = annualRate / 12;
+    return principal * monthlyRate /
+      (1 - Math.pow(1 + monthlyRate, -months));
+  };
+  const monthly90 = calculateMonthly(amount * 0.9, 0.04);
+  const monthly100 = calculateMonthly(amount, 0.045);
 
-  return `RM ${Math.round(monthly).toLocaleString("en-MY")}/month`;
+  return `90% Loan (4.0%): RM ${Math.round(monthly90).toLocaleString("en-MY")}/month | Full Loan (4.5%): RM ${Math.round(monthly100).toLocaleString("en-MY")}/month`;
 }
 
 export default async function ListingsPage() {
@@ -70,8 +73,10 @@ export default async function ListingsPage() {
 
             {getMonthlyInstallment(land.price) && (
               <p>
-                <b>Estimated Installment: {getMonthlyInstallment(land.price)}</b>
-                <small> (90% loan, 35 years, 4.2% annual interest)</small>
+                <b>Estimated Installments:</b>
+                <br />
+                {getMonthlyInstallment(land.price)}
+                <small> (35 years • Estimated only)</small>
               </p>
             )}
 
