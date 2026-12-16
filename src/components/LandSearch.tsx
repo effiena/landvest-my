@@ -105,6 +105,29 @@ export default function LandSearch({ lands }: { lands: any[] }) {
   const [sortOrder, setSortOrder] = useState("newest");
   const [bedrooms, setBedrooms] = useState("all");
   const [selectedLand, setSelectedLand] = useState<any | null>(null);
+  const [copiedLandId, setCopiedLandId] = useState<string | null>(null);
+
+  const handleCopyLink = async (land: any) => {
+    const propertyUrl = `${window.location.origin}/?property=${encodeURIComponent(String(land.id))}`;
+
+    try {
+      await navigator.clipboard.writeText(propertyUrl);
+      setCopiedLandId(String(land.id));
+    } catch {
+      window.prompt("Copy this property link:", propertyUrl);
+    }
+  };
+
+  useEffect(() => {
+    const propertyId = new URLSearchParams(window.location.search).get("property");
+    if (!propertyId) return;
+
+    const matchingLand = lands.find(
+      (land) => String(land.id) === propertyId
+    );
+
+    if (matchingLand) setSelectedLand(matchingLand);
+  }, [lands]);
 
   useEffect(() => {
     if (!selectedLand) return;
@@ -679,9 +702,22 @@ export default function LandSearch({ lands }: { lands: any[] }) {
                 );
               })()}
 
-              <p style={{ ...styles.price, margin: "10px 0 12px" }}>
-                {formatPropertyPrice(land.price)}
-              </p>
+              <div style={styles.priceShareRow}>
+                <p style={{ ...styles.price, margin: "10px 0 12px" }}>
+                  {formatPropertyPrice(land.price)}
+                </p>
+
+                <button
+                  type="button"
+                  style={{ ...styles.copyLink, marginTop: 0, marginLeft: 0, flexShrink: 0 }}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    void handleCopyLink(land);
+                  }}
+                >
+                  {copiedLandId === String(land.id) ? "Link Copied!" : "Copy Link"}
+                </button>
+              </div>
 
               <a
                 href={getSafeWhatsAppLink(land.whatsapp) || undefined}
@@ -697,6 +733,8 @@ export default function LandSearch({ lands }: { lands: any[] }) {
               >
                 WhatsApp Contact
               </a>
+
+
             </div>
           </article>
         ))}
@@ -861,6 +899,14 @@ export default function LandSearch({ lands }: { lands: any[] }) {
                 >
                   WhatsApp Agent
                 </a>
+
+                <button
+                  type="button"
+                  style={styles.copyLink}
+                  onClick={() => void handleCopyLink(selectedLand)}
+                >
+                  {copiedLandId === String(selectedLand.id) ? "Link Copied!" : "Copy Link"}
+                </button>
               </div>
             </div>
           </section>
@@ -1138,6 +1184,26 @@ const styles: any = {
     borderRadius: 8,
     textDecoration: "none",
     fontWeight: "bold",
+  },
+
+  priceShareRow: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+
+  copyLink: {
+    display: "inline-block",
+    marginTop: 14,
+    marginLeft: 8,
+    background: "#D6B779",
+    color: "#101D3A",
+    padding: "10px 14px",
+    border: "1px solid #C3A45F",
+    borderRadius: 8,
+    fontWeight: "bold",
+    cursor: "pointer",
   },
 
   empty: {
