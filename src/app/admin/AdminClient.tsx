@@ -1236,16 +1236,20 @@ export default function AdminClient({
         updates.title = titleParts.join(" | ");
       }
 
-      const descriptionLines = text.split(/\\r?\\n/);
-      const stopIndex = descriptionLines.findIndex((line) =>
-        /^\\s*(?:remarks?\\s*:|.*\\bcommission\\b.*|.*\\bco[- ]?broke\\b.*|.*\\bagency\\s+fee\\b.*)/i.test(line)
-      );
+      // DESCRIPTION: KEEP RENOVATION WORKS AND PROPERTY FEATURES
+      const descriptionPattern =
+        /\b(?:renovat(?:e|ed|ion|ing)|refurbish(?:ed|ment|ing)?|upgrad(?:e|ed|ing)|repair(?:ed|s|ing)?|replac(?:e|ed|ement|ing)|install(?:ed|ation|ing)?|rewir(?:e|ed|ing)|replumb(?:ed|ing)?|repaint(?:ed|ing)?|newly painted|retile(?:d|ing)?|re-?tiled|waterproof(?:ed|ing)?|extension|extended|plaster ceiling|flooring|floor tiles|wall tiles|kitchen cabinets?|bathroom fittings?|built[- ]in cabinets?|countertops?|grilles?|awning|roofing|lighting|electrical wiring|plumbing|wardrobes?|air[- ]?conditioning|sanitary ware|carpentry|new doors?|new windows?|high ceilings?|spacious living(?: hall| area| room)?|spacious layout|bright and airy|natural lighting|natural ventilation|good ventilation|open[- ]plan|large living(?: hall| area| room)?|large kitchen|modern kitchen|modern bathroom|well[- ]maintained|well[- ]kept|move[- ]in condition|security doors?|security grilles?|gated and guarded|corner lot|end lot|cul[- ]de[- ]sac|facing open space|unblocked view|park view|lake view|city view)\b/i;
 
-      updates.description = (
-        stopIndex >= 0
-          ? descriptionLines.slice(0, stopIndex)
-          : descriptionLines
-      ).join("\\n").trim();
+      const descriptionLines = text
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean);
+
+      updates.description = descriptionLines
+        .filter((line) => descriptionPattern.test(line))
+        .map((line) => line.replace(/^[\s*•\-–—]+/, "").trim())
+        .filter(Boolean)
+        .join("\n");
 
       setForm((current) => ({ ...current, ...updates }));
       alert("Autofill completed. Please review all extracted details before saving.");
