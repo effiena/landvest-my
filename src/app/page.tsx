@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import jwt from "jsonwebtoken";
 import Navbar from "@/components/Navbar";
@@ -9,6 +10,114 @@ import HomeMembershipCTA from "@/components/HomeMembershipCTA";
 import FloatingWhatsAppContacts from "@/components/FloatingWhatsAppContacts";
 
 export const dynamic = "force-dynamic";
+
+const PROPvest_BASE_URL = (
+  process.env.NEXT_PUBLIC_APP_URL ||
+  "https://landvest-my-production.up.railway.app"
+).replace(/\/$/, "");
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ property?: string | string[] }>;
+}): Promise<Metadata> {
+  const params = await searchParams;
+  const rawId = Array.isArray(params.property)
+    ? params.property[0]
+    : params.property;
+  const propertyId = Number(rawId);
+
+  const defaultMetadata: Metadata = {
+    metadataBase: new URL(PROPvest_BASE_URL),
+    title: "PropVest Malaysia | Property and Land Marketplace",
+    description:
+      "Discover properties and land for sale or rent in Malaysia with PropVest Malaysia.",
+  };
+
+  if (!rawId || !Number.isInteger(propertyId) || propertyId <= 0) {
+    return defaultMetadata;
+  }
+
+  const land = await prisma.land.findUnique({
+    where: { id: propertyId },
+    include: { images: true },
+  });
+
+  if (!land) return defaultMetadata;
+
+  const location = [land.city || land.location, land.state]
+    .filter(Boolean)
+    .join(", ");
+
+  const listingLabel =
+    land.listingType === "RENT" ? "For Rent" : "For Sale";
+
+  const priceText =
+    land.listingType === "RENT"
+      ? land.monthlyRent
+        ? `RM${Number(land.monthlyRent).toLocaleString("en-MY")}/month`
+        : ""
+      : land.price
+        ? `RM${land.price}`
+        : "";
+
+  const propertyType =
+    land.propertyType || land.propertyCategory || "Property";
+
+  const generatedTitle =
+    `${land.title} ${listingLabel} in ${location} | PropVest Malaysia`;
+
+  const title = (land.seoTitle?.trim() || generatedTitle).slice(0, 70);
+
+  const facts = [
+    land.bedrooms ? `${land.bedrooms} bedrooms` : "",
+    land.bathrooms ? `${land.bathrooms} bathrooms` : "",
+    land.builtUpSize ? `${land.builtUpSize} sqft` : "",
+    land.acreage ? `${land.acreage} acres` : "",
+  ].filter(Boolean);
+
+  const generatedDescription = [
+    `${propertyType} ${listingLabel.toLowerCase()}`,
+    location,
+    priceText,
+    facts.join(", "),
+    "Explore this listing on PropVest Malaysia.",
+  ].filter(Boolean).join(" | ");
+
+  const description = (
+    land.seoDescription?.trim() || generatedDescription
+  ).slice(0, 160);
+
+  const canonicalUrl = `${PROPvest_BASE_URL}/?property=${land.id}`;
+  const coverImage =
+    land.images.find((image) => image.isCover) || land.images[0];
+
+  const imageUrl = coverImage
+    ? new URL(coverImage.url, PROPvest_BASE_URL).toString()
+    : undefined;
+
+  return {
+    ...defaultMetadata,
+    title,
+    description,
+    alternates: { canonical: canonicalUrl },
+    openGraph: {
+      type: "website",
+      url: canonicalUrl,
+      title,
+      description,
+      siteName: "PropVest Malaysia",
+      ...(imageUrl ? { images: [{ url: imageUrl }] } : {}),
+    },
+    twitter: {
+      card: imageUrl ? "summary_large_image" : "summary",
+      title,
+      description,
+      ...(imageUrl ? { images: [imageUrl] } : {}),
+    },
+  };
+}
+
 
 export default async function Home() {
   // Silent homepage visitor tracking

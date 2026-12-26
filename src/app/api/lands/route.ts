@@ -236,6 +236,12 @@ export async function POST(req: NextRequest) {
 
         description: description?.trim() || "",
 
+        ...(Number(agentId) === 11 ? {
+          seoTitle: typeof body.seoTitle === "string" ? body.seoTitle.trim().slice(0, 60) || null : null,
+          seoDescription: typeof body.seoDescription === "string" ? body.seoDescription.trim().slice(0, 160) || null : null,
+          seoKeywords: typeof body.seoKeywords === "string" ? body.seoKeywords.trim().slice(0, 500) || null : null,
+        } : {}),
+
         images: {
           create: images.map(
             (url: string, index: number) => ({

@@ -800,6 +800,7 @@ export default function AdminClient({
 }: any) {
 
   const router = useRouter();
+  const canManageSEO = Number(agent?.id) === 11;
   const [showMobileAIReview, setShowMobileAIReview] = useState(false);
   const [visibleWantToBuy, setVisibleWantToBuy] = useState(wantToBuy);
   const [visibleWantToSell, setVisibleWantToSell] = useState(wantToSell);
@@ -900,6 +901,9 @@ export default function AdminClient({
     availability: "",
     whatsapp: "",
     description: "",
+    seoTitle: "",
+    seoDescription: "",
+    seoKeywords: "",
   });
 
   const [files, setFiles] = useState<FileList | null>(null);
@@ -1387,6 +1391,9 @@ export default function AdminClient({
       availability: land.availability || "",
       whatsapp: land.whatsapp,
       description: land.description,
+      seoTitle: land.seoTitle || "",
+      seoDescription: land.seoDescription || "",
+      seoKeywords: land.seoKeywords || "",
     });
   };
 
@@ -3656,6 +3663,123 @@ export default function AdminClient({
               style={styles.textarea}
             />
 
+
+            {canManageSEO && (
+              <div style={{
+                marginTop: 18,
+                marginBottom: 18,
+                padding: 16,
+                border: "1px solid #d6d3d1",
+                borderRadius: 12,
+                background: "#fafaf9",
+              }}>
+                <h3 style={{ margin: "0 0 6px", color: "#172554" }}>
+                  SEO Settings
+                </h3>
+                <p style={{ margin: "0 0 14px", fontSize: 13, color: "#57534e" }}>
+                  These settings are managed by Yoori. Leave a field blank to use
+                  an automatic suggestion based on the property details.
+                </p>
+
+                <label style={{ display: "block", fontWeight: 600, marginBottom: 6 }}>
+                  SEO Title
+                </label>
+                <input
+                  name="seoTitle"
+                  value={form.seoTitle}
+                  onChange={handleChange}
+                  maxLength={60}
+                  placeholder="e.g. Double Storey Terrace for Sale in Johor Bahru"
+                  style={styles.input}
+                />
+                <small style={{ display: "block", textAlign: "right", color: "#78716c", marginBottom: 12 }}>
+                  {form.seoTitle.length}/60 characters
+                </small>
+
+                <label style={{ display: "block", fontWeight: 600, marginBottom: 6 }}>
+                  SEO Description
+                </label>
+                <textarea
+                  name="seoDescription"
+                  value={form.seoDescription}
+                  onChange={handleChange}
+                  maxLength={160}
+                  placeholder="Write a clear summary of this property for search results."
+                  style={styles.textarea}
+                />
+                <small style={{ display: "block", textAlign: "right", color: "#78716c", marginBottom: 12 }}>
+                  {form.seoDescription.length}/160 characters
+                </small>
+
+                <label style={{ display: "block", fontWeight: 600, marginBottom: 6 }}>
+                  SEO Keywords (optional)
+                </label>
+                <input
+                  name="seoKeywords"
+                  value={form.seoKeywords}
+                  onChange={handleChange}
+                  maxLength={500}
+                  placeholder="Johor property, house for sale, property investment"
+                  style={styles.input}
+                />
+                <small style={{ display: "block", color: "#78716c", marginBottom: 14 }}>
+                  Optional internal reference only. Google does not use meta keywords for ranking.
+                </small>
+
+                <div style={{
+                  padding: 14,
+                  border: "1px solid #e7e5e4",
+                  borderRadius: 8,
+                  background: "#fff",
+                }}>
+                  <strong style={{ display: "block", marginBottom: 10 }}>
+                    Google Search Preview
+                  </strong>
+                  {(() => {
+                    const place = [form.city, form.location, form.state]
+                      .filter(Boolean)
+                      .join(", ");
+                    const propertyType = form.propertyType || form.propertyCategory || "Property";
+                    const action = form.listingType === "RENT" ? "for Rent" : "for Sale";
+                    const amount = form.listingType === "RENT"
+                      ? (form.monthlyRent ? `RM ${Number(form.monthlyRent).toLocaleString("en-MY")}/month` : "")
+                      : (form.price ? `RM ${form.price}` : "");
+                    const suggestedTitle =
+                      `${propertyType} ${action}${place ? ` in ${place}` : ""} | PropVest Malaysia`
+                      .slice(0, 60);
+                    const details = [
+                      amount,
+                      form.bedrooms ? `${form.bedrooms} bedrooms` : "",
+                      form.bathrooms ? `${form.bathrooms} bathrooms` : "",
+                      form.builtUpSize ? `${form.builtUpSize} sqft` : "",
+                    ].filter(Boolean).join(" · ");
+                    const suggestedDescription =
+                      `${propertyType} ${action}${place ? ` in ${place}` : ""}. ${details ? `${details}. ` : ""}Explore this listing on PropVest Malaysia.`
+                      .slice(0, 160);
+                    const previewTitle = form.seoTitle.trim() || suggestedTitle;
+                    const previewDescription = form.seoDescription.trim() || suggestedDescription;
+
+                    return (
+                      <>
+                        <div style={{ color: "#15803d", fontSize: 12, marginBottom: 4 }}>
+                          PropVest Malaysia
+                        </div>
+                        <div style={{ color: "#1a0dab", fontSize: 18, lineHeight: 1.35, marginBottom: 5 }}>
+                          {previewTitle}
+                        </div>
+                        <div style={{ color: "#57534e", fontSize: 13, lineHeight: 1.5 }}>
+                          {previewDescription}
+                        </div>
+                        <small style={{ display: "block", color: "#78716c", marginTop: 10 }}>
+                          Preview suggestion only. Search engines may choose to display different text.
+                        </small>
+                      </>
+                    );
+                  })()}
+                </div>
+              </div>
+            )}
+
             {editingLand?.images?.length > 0 && (
               <div style={{ marginBottom: 16 }}>
                 <strong>Existing Photos ({editingLand.images.length})</strong>
@@ -3773,6 +3897,9 @@ export default function AdminClient({
                     availability: "",
                     whatsapp: "",
                     description: "",
+                    seoTitle: "",
+                    seoDescription: "",
+                    seoKeywords: "",
                   });
                 }}
                 style={styles.secondaryBtn}

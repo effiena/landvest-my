@@ -139,6 +139,9 @@ model Land {
   lotType          String?
   builtUpSize      Float?
   marketValue      String?
+  seoTitle         String?
+  seoDescription   String?
+  seoKeywords      String?
   agent            Agent       @relation(fields: [agentId], references: [id])
   images           LandImage[]
 }
