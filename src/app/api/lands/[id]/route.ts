@@ -158,6 +158,28 @@ export async function PUT(
       }
     }
 
+    const normalizedListingType = String(
+      body.listingType ?? existingLand.listingType ?? "SALE"
+    ).toUpperCase();
+
+    const parsedMonthlyRent =
+      body.monthlyRent !== undefined
+        ? Number(body.monthlyRent)
+        : Number(existingLand.monthlyRent);
+
+    if (
+      !["SALE", "RENT"].includes(normalizedListingType) ||
+      (normalizedListingType === "RENT" &&
+        (!Number.isFinite(parsedMonthlyRent) || parsedMonthlyRent <= 0)) ||
+      (normalizedListingType === "SALE" &&
+        !String(body.price ?? existingLand.price ?? "").trim())
+    ) {
+      return NextResponse.json(
+        { success: false, error: "Invalid listing type or price." },
+        { status: 400 }
+      );
+    }
+
     const land = await prisma.land.update({
       where: { id: landId },
       data: {
@@ -179,7 +201,16 @@ export async function PUT(
             ? Number(body.areaValue)
             : null,
         areaUnit: body.areaUnit || "acre",
-        price: body.price,
+        listingType: normalizedListingType,
+        monthlyRent:
+          normalizedListingType === "RENT" ? parsedMonthlyRent : null,
+        furnishing: body.furnishing?.trim() || null,
+        rentalDeposit: body.rentalDeposit?.trim() || null,
+        availability: body.availability?.trim() || null,
+        price:
+          normalizedListingType === "RENT"
+            ? String(parsedMonthlyRent)
+            : String(body.price ?? existingLand.price).trim(),
         description: body.description,
         whatsapp: body.whatsapp,
 

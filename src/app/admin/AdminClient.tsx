@@ -878,6 +878,7 @@ export default function AdminClient({
 
 
   const [form, setForm] = useState({
+    listingType: "SALE",
     title: "",
     location: "",
     city: "",
@@ -893,6 +894,10 @@ export default function AdminClient({
     areaValue: "",
     areaUnit: "acre",
     price: "",
+    monthlyRent: "",
+    furnishing: "",
+    rentalDeposit: "",
+    availability: "",
     whatsapp: "",
     description: "",
   });
@@ -1360,6 +1365,7 @@ export default function AdminClient({
   const handleEdit = (land: any) => {
     setEditingLand(land);
     setForm({
+      listingType: land.listingType || "SALE",
       title: land.title,
       location: land.location,
       city: land.city || "",
@@ -1374,7 +1380,11 @@ export default function AdminClient({
       marketValue: land.marketValue || "",
       areaValue: land.areaValue ?? land.acreage ?? "",
       areaUnit: land.areaUnit ?? "acre",
-      price: land.price,
+      price: land.price || "",
+      monthlyRent: land.monthlyRent ?? "",
+      furnishing: land.furnishing || "",
+      rentalDeposit: land.rentalDeposit || "",
+      availability: land.availability || "",
       whatsapp: land.whatsapp,
       description: land.description,
     });
@@ -3309,6 +3319,16 @@ export default function AdminClient({
           </h2>
 
           <div className="propvest-admin-form" style={styles.form}>
+            <select
+              name="listingType"
+              value={form.listingType}
+              onChange={handleChange}
+              style={styles.input}
+            >
+              <option value="SALE">🏡 FOR SALE</option>
+              <option value="RENT">🔑 FOR RENT</option>
+            </select>
+
             <div style={{
               padding: 16,
               border: "1px solid #d8dee8",
@@ -3441,6 +3461,8 @@ export default function AdminClient({
               />
             </div>
 
+            {form.listingType === "SALE" && (
+              <>
             <select
               name="tenure"
               value={form.tenure}
@@ -3496,6 +3518,66 @@ export default function AdminClient({
               </select>
             </div>
 
+              </>
+            )}
+
+            {form.listingType === "RENT" ? (
+              <>
+                <div style={{ position: "relative" }}>
+                  <span style={{
+                    position: "absolute",
+                    left: 12,
+                    top: "50%",
+                    transform: "translateY(-50%)",
+                    fontWeight: 700,
+                    color: "#0b1f3a",
+                    pointerEvents: "none",
+                    zIndex: 1,
+                  }}>
+                    RM
+                  </span>
+                  <input
+                    name="monthlyRent"
+                    type="number"
+                    min="0"
+                    step="any"
+                    placeholder="Monthly Rental"
+                    value={form.monthlyRent}
+                    onChange={handleChange}
+                    style={{ ...styles.input, paddingLeft: 42 }}
+                  />
+                </div>
+
+                <select
+                  name="furnishing"
+                  value={form.furnishing}
+                  onChange={handleChange}
+                  style={styles.input}
+                >
+                  <option value="">Select Furnishing</option>
+                  <option value="Fully Furnished">Fully Furnished</option>
+                  <option value="Partially Furnished">Partially Furnished</option>
+                  <option value="Unfurnished">Unfurnished</option>
+                </select>
+
+                <input
+                  name="rentalDeposit"
+                  placeholder="Rental Deposit (e.g. 2+1 months)"
+                  value={form.rentalDeposit}
+                  onChange={handleChange}
+                  style={styles.input}
+                />
+
+                <input
+                  name="availability"
+                  placeholder="Availability (e.g. Available Now)"
+                  value={form.availability}
+                  onChange={handleChange}
+                  style={styles.input}
+                />
+              </>
+            ) : (
+              <>
             <div style={{ position: "relative" }}>
               <span
                 style={{
@@ -3561,6 +3643,8 @@ export default function AdminClient({
               </div>
               <small>90% loan at 4.0% and full loan at 4.5%, both over 35 years. Estimates only, based on asking price.</small>
             </div>
+              </>
+            )}
 
             <input name="whatsapp" placeholder="WhatsApp" value={form.whatsapp} onChange={handleChange} style={styles.input} />
 
@@ -3667,6 +3751,7 @@ export default function AdminClient({
                 onClick={() => {
                   setEditingLand(null);
                   setForm({
+                    listingType: "SALE",
                     title: "",
                     location: "",
                     city: "",
@@ -3682,6 +3767,10 @@ export default function AdminClient({
                     areaValue: "",
                     areaUnit: "acre",
                     price: "",
+                    monthlyRent: "",
+                    furnishing: "",
+                    rentalDeposit: "",
+                    availability: "",
                     whatsapp: "",
                     description: "",
                   });

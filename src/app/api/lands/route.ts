@@ -27,10 +27,18 @@ export async function POST(req: NextRequest) {
       areaUnit,
       acreage,
       price,
+      listingType = "SALE",
+      monthlyRent,
+      furnishing,
+      rentalDeposit,
+      availability,
       whatsapp,
       description,
       images = [],
     } = body;
+
+    const normalizedListingType = String(listingType).toUpperCase();
+    const parsedMonthlyRent = Number(monthlyRent);
 
     // =========================
     // Basic Validation
@@ -39,8 +47,11 @@ export async function POST(req: NextRequest) {
       !title ||
       !location ||
       !state ||
-      !price ||
-      !whatsapp
+      !whatsapp ||
+      !["SALE", "RENT"].includes(normalizedListingType) ||
+      (normalizedListingType === "SALE" && !String(price || "").trim()) ||
+      (normalizedListingType === "RENT" &&
+        (!Number.isFinite(parsedMonthlyRent) || parsedMonthlyRent <= 0))
     ) {
       return NextResponse.json(
         {
@@ -207,7 +218,19 @@ export async function POST(req: NextRequest) {
 
         areaUnit: areaUnit || "acre",
 
-        price: price.trim(),
+        listingType: normalizedListingType,
+        monthlyRent:
+          normalizedListingType === "RENT" ? parsedMonthlyRent : null,
+        furnishing: furnishing?.trim() || null,
+        rentalDeposit: rentalDeposit?.trim() || null,
+        availability: availability?.trim() || null,
+
+        // The database requires price for all listings.
+        // For rentals, keep the monthly rental here for compatibility.
+        price:
+          normalizedListingType === "RENT"
+            ? String(parsedMonthlyRent)
+            : String(price).trim(),
 
         whatsapp: whatsapp.trim(),
 

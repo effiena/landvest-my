@@ -98,6 +98,7 @@ function getBedroomCount(land: any): number | null {
 
 export default function LandSearch({ lands }: { lands: any[] }) {
   const [search, setSearch] = useState("");
+  const [listingType, setListingType] = useState("SALE");
   const [category, setCategory] = useState("all");
   const [propertyType, setPropertyType] = useState("all");
   const [state, setState] = useState("all");
@@ -230,6 +231,8 @@ export default function LandSearch({ lands }: { lands: any[] }) {
     const query = search.trim().toLowerCase();
 
     const filtered = lands.filter((land) => {
+      const matchesListingType =
+        String(land.listingType || "SALE").toUpperCase() === listingType;
       const searchableText = [
         land.title,
         land.location,
@@ -273,6 +276,7 @@ export default function LandSearch({ lands }: { lands: any[] }) {
             : bedroomCount === Number(bedrooms)));
 
       return (
+        matchesListingType &&
         matchesSearch &&
         matchesCategory &&
         matchesPropertyType &&
@@ -284,8 +288,12 @@ export default function LandSearch({ lands }: { lands: any[] }) {
 
     if (sortOrder === "price-asc") {
       return [...filtered].sort((a, b) => {
-        const priceA = getNumericPrice(a.price);
-        const priceB = getNumericPrice(b.price);
+        const priceA = getNumericPrice(
+          listingType === "RENT" ? a.monthlyRent : a.price
+        );
+        const priceB = getNumericPrice(
+          listingType === "RENT" ? b.monthlyRent : b.price
+        );
 
         // Listings with unrecognisable prices appear after priced listings.
         if (priceA === null && priceB === null) return 0;
@@ -300,6 +308,7 @@ export default function LandSearch({ lands }: { lands: any[] }) {
     return filtered;
   }, [
     lands,
+    listingType,
     search,
     category,
     propertyType,
@@ -332,6 +341,7 @@ export default function LandSearch({ lands }: { lands: any[] }) {
   };
 
   const clearFilters = () => {
+    setListingType("SALE");
     setSearch("");
     setCategory("all");
     setPropertyType("all");
@@ -471,6 +481,49 @@ export default function LandSearch({ lands }: { lands: any[] }) {
           }
         }
       `}</style>
+      {/* SALE / RENT TOGGLE */}
+      <section
+        style={{
+          margin: "0 40px 15px",
+          display: "grid",
+          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+          gap: 10,
+        }}
+      >
+        {[
+          { value: "SALE", label: "🏡 FOR SALE" },
+          { value: "RENT", label: "🔑 FOR RENT" },
+        ].map((item) => (
+          <button
+            key={item.value}
+            type="button"
+            onClick={() => {
+              setListingType(item.value);
+              setSelectedLand(null);
+            }}
+            aria-pressed={listingType === item.value}
+            style={{
+              minHeight: 48,
+              borderRadius: 10,
+              border: listingType === item.value
+                ? "2px solid #145A43"
+                : "1px solid #E2E8F0",
+              background: listingType === item.value
+                ? "#145A43"
+                : "#FFFFFF",
+              color: listingType === item.value
+                ? "#FFFFFF"
+                : "#173B32",
+              fontWeight: 700,
+              fontSize: 15,
+              cursor: "pointer",
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </section>
+
       {/* SALES CATEGORY QUICK ACCESS */}
       <section className="propvest-sales-category-access" style={styles.categoryQuickAccess}>
         {[
@@ -685,7 +738,47 @@ export default function LandSearch({ lands }: { lands: any[] }) {
                 </p>
               )}
 
-              {(() => {
+              {listingType === "RENT" && (
+                <>
+                  {land.furnishing && (
+                    <p style={{ ...styles.text, margin: "5px 0", fontSize: 14 }}>
+                      🛋️ Furnishing: {land.furnishing}
+                    </p>
+                  )}
+                  {land.rentalDeposit && (
+                    <p style={{ ...styles.text, margin: "5px 0", fontSize: 14 }}>
+                      💵 Deposit: {land.rentalDeposit}
+                    </p>
+                  )}
+                  {land.availability && (
+                    <p style={{ ...styles.text, margin: "5px 0", fontSize: 14 }}>
+                      📅 Availability: {land.availability}
+                    </p>
+                  )}
+                </>
+              )}
+
+              {listingType === "RENT" && (
+                <>
+                  {land.furnishing && (
+                    <p style={{ ...styles.text, margin: "5px 0", fontSize: 14 }}>
+                      🛋️ Furnishing: {land.furnishing}
+                    </p>
+                  )}
+                  {land.rentalDeposit && (
+                    <p style={{ ...styles.text, margin: "5px 0", fontSize: 14 }}>
+                      💵 Deposit: {land.rentalDeposit}
+                    </p>
+                  )}
+                  {land.availability && (
+                    <p style={{ ...styles.text, margin: "5px 0", fontSize: 14 }}>
+                      📅 Availability: {land.availability}
+                    </p>
+                  )}
+                </>
+              )}
+
+              {listingType === "SALE" && (() => {
                 const amount = Number(
                   String(land.price ?? "").replace(/[^0-9.]/g, "")
                 );
@@ -712,7 +805,9 @@ export default function LandSearch({ lands }: { lands: any[] }) {
 
               <div style={styles.priceShareRow}>
                 <p style={{ ...styles.price, margin: "10px 0 12px" }}>
-                  {formatPropertyPrice(land.price)}
+                  {listingType === "RENT"
+                    ? `${formatPropertyPrice(land.monthlyRent)} / month`
+                    : formatPropertyPrice(land.price)}
                 </p>
 
                 <button
@@ -859,13 +954,53 @@ export default function LandSearch({ lands }: { lands: any[] }) {
                   </p>
                 )}
 
+                {listingType === "RENT" && (
+                  <>
+                    {selectedLand.furnishing && (
+                      <p style={styles.detailText}>
+                        🛋️ Furnishing: {selectedLand.furnishing}
+                      </p>
+                    )}
+                    {selectedLand.rentalDeposit && (
+                      <p style={styles.detailText}>
+                        💵 Deposit: {selectedLand.rentalDeposit}
+                      </p>
+                    )}
+                    {selectedLand.availability && (
+                      <p style={styles.detailText}>
+                        📅 Availability: {selectedLand.availability}
+                      </p>
+                    )}
+                  </>
+                )}
+
+                {listingType === "RENT" && (
+                  <>
+                    {selectedLand.furnishing && (
+                      <p style={styles.detailText}>
+                        🛋️ Furnishing: {selectedLand.furnishing}
+                      </p>
+                    )}
+                    {selectedLand.rentalDeposit && (
+                      <p style={styles.detailText}>
+                        💵 Deposit: {selectedLand.rentalDeposit}
+                      </p>
+                    )}
+                    {selectedLand.availability && (
+                      <p style={styles.detailText}>
+                        📅 Availability: {selectedLand.availability}
+                      </p>
+                    )}
+                  </>
+                )}
+
                 {selectedLand.marketValue && (
                   <p style={styles.detailText}>
                     🏦 Market Value: {formatPropertyPrice(selectedLand.marketValue)}
                   </p>
                 )}
 
-                {(() => {
+                {listingType === "SALE" && (() => {
                   const amount = Number(String(selectedLand.price ?? "").replace(/[^0-9.]/g, ""));
                   if (!Number.isFinite(amount) || amount <= 0) return null;
 

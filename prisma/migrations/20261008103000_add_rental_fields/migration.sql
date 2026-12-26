@@ -1,0 +1,8 @@
+ALTER TABLE "Land"
+ADD COLUMN "listingType" TEXT NOT NULL DEFAULT 'SALE',
+ADD COLUMN "monthlyRent" DOUBLE PRECISION,
+ADD COLUMN "bedrooms" INTEGER,
+ADD COLUMN "bathrooms" INTEGER,
+ADD COLUMN "furnishing" TEXT,
+ADD COLUMN "rentalDeposit" TEXT,
+ADD COLUMN "availability" TEXT;
