@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import DeleteButton from "./components/DeleteButton";
 import StripeCheckout from "./StripeCheckout";
 import { PLANS } from "@/lib/plans";
+import ThemeToggle from "@/components/ThemeToggle";
 
 function formatPropertyPrice(value: unknown) {
   if (value === null || value === undefined || value === "") {
@@ -1071,18 +1072,93 @@ export default function AdminClient({
       const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
       const updates: Record<string, string> = {};
 
-      const askingLine = lines.find((line) =>
-        /\b(?:selling price|asking price|price|for sale|harga jual)\b/i.test(line) &&
-        !/(market value|bank value|\bmv\b)/i.test(line)
+      // PROPERTY ASKING PRICE EXTRACTION
+      // Priority: selling/asking price > final price > sale price
+      // > for-sale amount > last valid standalone property amount.
+
+      const forbiddenPriceContext =
+        /\b(?:maintenance|maint\.?\s*fee|service\s+charge|sinking\s+fund|renovation|reno(?:vation)?|monthly|loan|instalments?|installments?|repayment|deposit|booking\s+fee|earnest|commission|rental|rent|psf|per\s+sq\.?\s*ft)\b/i;
+
+      const getPriceCandidates = (line: string): string[] => {
+        if (/(market value|bank value|\bmv\b|whatsapp|contact|phone|tel\.?)/i.test(line)) {
+          return [];
+        }
+
+        const matches = Array.from(
+          line.matchAll(/(?:\bRM\s*)?(\d[\d,]*(?:\.\d+)?)\s*(million|[km])?\b/gi)
+        );
+
+        return matches.flatMap((match) => {
+          const amountText = match[1].replace(/,/g, "");
+          let amount = Number(amountText);
+          const suffix = (match[2] || "").toLowerCase();
+
+          if (suffix === "k") amount *= 1000;
+          if (suffix === "m" || suffix === "million") amount *= 1000000;
+
+          const position = match.index ?? 0;
+          const context = line.slice(
+            Math.max(0, position - 24),
+            Math.min(line.length, position + match[0].length + 16)
+          );
+
+          if (!Number.isFinite(amount) || amount < 10000) return [];
+          if (forbiddenPriceContext.test(context)) return [];
+
+          return [String(Math.round(amount))];
+        });
+      };
+
+      const findPriceAfterLabel = (pattern: RegExp): string => {
+        for (const line of lines) {
+          const label = line.match(pattern);
+          if (!label || label.index === undefined) continue;
+
+          const remaining = line.slice(label.index + label[0].length);
+          const candidates = getPriceCandidates(remaining);
+
+          if (candidates.length > 0) return candidates[0];
+        }
+
+        return "";
+      };
+
+      const sellingPrice = findPriceAfterLabel(
+        /\b(?:selling|asking)\s+price\b|\bharga\s+jual\b/i
       );
 
-      const moneyPattern =
-        /(?:rm\s*)?(\d[\d,]*(?:\.\d+)?)\s*(million|[km])?\b/i;
+      const finalPrice = findPriceAfterLabel(/\bfinal\s+price\b/i);
 
+      const labelledSalePrice = findPriceAfterLabel(
+        /\bsale\s+price\b|\bprice\b/i
+      );
+
+      const forSalePrice = findPriceAfterLabel(/\bfor\s+sale\b/i);
+
+      let askingPrice =
+        sellingPrice ||
+        finalPrice ||
+        labelledSalePrice ||
+        forSalePrice;
+
+      // Last valid standalone amount as the final fallback.
+      if (!askingPrice) {
+        for (const line of [...lines].reverse()) {
+          const candidates = getPriceCandidates(line);
+
+          if (candidates.length > 0) {
+            askingPrice = candidates[candidates.length - 1];
+            break;
+          }
+        }
+      }
+
+      if (askingPrice) updates.price = askingPrice;
+
+      // Parse Market Value independently from the asking price.
       const parseMoney = (line?: string): string => {
         if (!line) return "";
 
-        // Prioritise shorthand amounts so WhatsApp timestamps are ignored.
         const shorthandMatch = line.match(
           /(\d[\d,]*(?:\.\d+)?)\s*(million|[km])\b/i
         );
@@ -1106,18 +1182,6 @@ export default function AdminClient({
         const amount = Number(regularMatch[1].replace(/,/g, ""));
         return Number.isFinite(amount) ? String(Math.round(amount)) : "";
       };
-
-      let askingPrice = parseMoney(askingLine);
-
-      if (!askingPrice) {
-        const fallbackLine = lines.find((line) =>
-          /(?:rm\s*)?\d[\d,]*(?:\.\d+)?\s*(?:k|m|million)\b|rm\s*\d/i.test(line) &&
-          !/(market value|bank value|\bmv\b)/i.test(line)
-        );
-        askingPrice = parseMoney(fallbackLine);
-      }
-
-      if (askingPrice) updates.price = askingPrice;
 
       const mvLine = lines.find((line) =>
         /(market value|bank value|\bmv\b)/i.test(line)
@@ -1856,7 +1920,8 @@ export default function AdminClient({
         </div>
 
         <div className="propvest-admin-nav-buttons" style={styles.navButtons}>
-          <Link href="/" style={styles.homeBtn}>
+          <ThemeToggle />
+            <Link href="/" style={styles.homeBtn}>
             🏠 Home
           </Link>
 

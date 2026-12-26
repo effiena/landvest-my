@@ -31,8 +31,25 @@ export default function RootLayout({
 
     <html
       lang="en"
+      data-theme="light"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              try {
+                const savedTheme = localStorage.getItem("propvest-theme");
+                document.documentElement.dataset.theme =
+                  savedTheme === "dark" ? "dark" : "light";
+              } catch {
+                document.documentElement.dataset.theme = "light";
+              }
+            `,
+          }}
+        />
+      </head>
 
       <body className="min-h-full flex flex-col">
 

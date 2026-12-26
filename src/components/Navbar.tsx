@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import ThemeToggle from "./ThemeToggle";
 
 export default function Navbar() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -58,6 +59,7 @@ export default function Navbar() {
       </button>
 
       <div className={`propvest-navbar-links ${menuOpen ? "propvest-mobile-nav" : ""}`}>
+        <ThemeToggle />
         <Link
           href="/admin"
           onClick={closeMenu}
@@ -66,8 +68,8 @@ export default function Navbar() {
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
-            padding: "13px 18px",
-            minHeight: "46px",
+            padding: "9px 14px",
+            minHeight: "42px",
             boxSizing: "border-box",
             background: "rgba(20, 90, 67, 0.48)",
             color: "#FFFFFF",
@@ -91,8 +93,8 @@ export default function Navbar() {
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
-            padding: "13px 18px",
-            minHeight: "46px",
+            padding: "9px 14px",
+            minHeight: "42px",
             boxSizing: "border-box",
             background: "rgba(214, 183, 121, 0.48)",
             color: "#FFFFFF",
@@ -117,8 +119,8 @@ export default function Navbar() {
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
-              padding: "13px 22px",
-              minHeight: "46px",
+              padding: "9px 14px",
+              minHeight: "42px",
               boxSizing: "border-box",
               background: "rgba(255, 255, 255, 0.32)",
               color: "#FFFFFF",
@@ -138,8 +140,8 @@ export default function Navbar() {
             onClick={handleLogout}
             className="propvest-login"
             style={{
-              padding: "13px 22px",
-              minHeight: "46px",
+              padding: "9px 14px",
+              minHeight: "42px",
               boxSizing: "border-box",
               background: "rgba(255, 255, 255, 0.32)",
               color: "#FFFFFF",
