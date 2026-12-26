@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
+  const perfStart = performance.now();
   try {
     const body = await req.json();
     const { email, password } = body;
@@ -17,11 +18,14 @@ export async function POST(req: Request) {
       );
     }
 
+    const dbStart = performance.now();
     const agent = await prisma.agent.findUnique({
       where: {
         email: normalizedEmail,
       },
     });
+
+    console.log(`[LOGIN PERF] database lookup: ${(performance.now() - dbStart).toFixed(0)} ms`);
 
     if (!agent) {
       return NextResponse.json(
@@ -30,10 +34,12 @@ export async function POST(req: Request) {
       );
     }
 
+    const bcryptStart = performance.now();
     const valid = await bcrypt.compare(
       password,
       agent.password
     );
+    console.log(`[LOGIN PERF] bcrypt compare: ${(performance.now() - bcryptStart).toFixed(0)} ms`);
 
     if (!valid) {
       return NextResponse.json(
@@ -107,6 +113,7 @@ export async function POST(req: Request) {
       maxAge: 60 * 60 * 24 * 7,
     });
 
+    console.log(`[LOGIN PERF] total successful handler: ${(performance.now() - perfStart).toFixed(0)} ms`);
     return response;
   } catch (error) {
     console.error("Login error:", error);
