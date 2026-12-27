@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { getSafeWhatsAppLink } from "@/lib/whatsapp";
+import { getPropertyUrl } from "@/lib/property-url";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +63,14 @@ export default async function ListingsPage() {
               borderRadius: 10,
             }}
           >
-            <h2>{land.title}</h2>
+            <h2>
+              <Link
+                href={getPropertyUrl(land)}
+                style={{ color: "inherit", textDecoration: "none" }}
+              >
+                {land.title}
+              </Link>
+            </h2>
             <p>{[land.location, land.city, land.state].filter(Boolean).join(" • ")}</p>
             <p>
               {land.propertyType || land.propertyCategory || "Property"}

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import ImageCarousel from "@/components/ImageCarousel";
 import { getSafeWhatsAppLink } from "@/lib/whatsapp";
+import { getPropertyUrl } from "@/lib/property-url";
 
 function formatPropertyPrice(value: unknown) {
   if (value === null || value === undefined || value === "") {
@@ -109,7 +110,7 @@ export default function LandSearch({ lands }: { lands: any[] }) {
   const [copiedLandId, setCopiedLandId] = useState<string | null>(null);
 
   const handleCopyLink = async (land: any) => {
-    const propertyUrl = `${window.location.origin}/?property=${encodeURIComponent(String(land.id))}`;
+    const propertyUrl = getPropertyUrl(land, window.location.origin);
 
     try {
       await navigator.clipboard.writeText(propertyUrl);

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import type { MetadataRoute } from "next";
+import { getPropertyUrl } from "@/lib/property-url";
 
 const baseUrl = (
   process.env.NEXT_PUBLIC_APP_URL ||
@@ -10,6 +11,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const lands = await prisma.land.findMany({
     select: {
       id: true,
+      title: true,
+      location: true,
+      city: true,
+      state: true,
+      propertyCategory: true,
+      propertyType: true,
+      listingType: true,
       createdAt: true,
     },
     orderBy: { createdAt: "desc" },
@@ -21,7 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(),
     },
     ...lands.map((land) => ({
-      url: `${baseUrl}/?property=${land.id}`,
+      url: getPropertyUrl(land, baseUrl),
       lastModified: land.createdAt,
     })),
   ];
