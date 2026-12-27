@@ -18,6 +18,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "PropVest Malaysia",
   description: "Malaysia property and land marketplace for buyers, investors and property agents.",
+  verification: {
+    google: "0aMdccpacoT9M_i-J-KulwRXMxhw1wei-wCts-P4_Hc",
+  },
 };
 
 
