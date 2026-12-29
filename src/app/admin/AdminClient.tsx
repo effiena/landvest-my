@@ -1199,55 +1199,46 @@ export default function AdminClient({
       else if (/malay reserved|reserved land/i.test(text)) updates.lotType = "Malay Reserved";
       else if (/\bbumi\b/i.test(text)) updates.lotType = "Bumi Lot";
 
-      // PROPERTY SIZE EXTRACTION
-      // All recognised size/rate values are placed in builtUpSize.
+      // PROPERTY SIZE, BEDROOM AND BATHROOM EXTRACTION
+      // Keep built-up size separate from land area.
       const labelledBuiltUpMatch = text.match(
-        /(?:built[- ]?up|build[- ]?up|building size)\s*[:\-]?\s*([\d,]+(?:\.\d+)?)/i
+        /(?:built[- ]?up|build[- ]?up|building size)\s*[:\-]?\s*([\d,]+(?:\.\d+)?)\s*(?:sq\.?\s*ft|sqft|square\s*feet|sf)?/i
       );
-
       const sqftMatch = text.match(
         /([\d,]+(?:\.\d+)?)\s*(?:sq\.?\s*ft|sqft|square\s*feet|sf)\b/i
       );
-
       const landAreaMatch = text.match(
-        /([\d,]+(?:\.\d+)?)\s*(?:acres?|ekar|hektar|hectare|hectares)\b/i
-      );
-
-      const psfMatch = text.match(
-        /(?:rm\s*)?([\d,]+(?:\.\d+)?)\s*(?:psf|per\s+sq\.?\s*ft)\b/i
-      );
-
-      const dimensionsMatch = text.match(
-        /\b(\d{1,4}(?:,\d{3})?|\d+(?:\.\d+)?)\s*(?:ft|feet|')?\s*[x×]\s*(\d{1,4}(?:,\d{3})?|\d+(?:\.\d+)?)\s*(?:ft|feet|')?\b/i
+        /(?:land\s*(?:area|size)|lot\s*size|plot\s*size)?\s*[:\-]?\s*([\d,]+(?:\.\d+)?)\s*(acres?|ekar|hektar|hectares?)\b/i
       );
 
       if (labelledBuiltUpMatch) {
         updates.builtUpSize = labelledBuiltUpMatch[1].replace(/,/g, "");
       } else if (sqftMatch) {
         updates.builtUpSize = sqftMatch[1].replace(/,/g, "");
-      } else if (landAreaMatch) {
-        updates.builtUpSize = landAreaMatch[1].replace(/,/g, "");
-      } else if (psfMatch) {
-        updates.builtUpSize = psfMatch[1].replace(/,/g, "");
-      } else if (dimensionsMatch) {
-        const width = Number(dimensionsMatch[1].replace(/,/g, ""));
-        const length = Number(dimensionsMatch[2].replace(/,/g, ""));
-
-        // Avoid interpreting room counts such as 3 x 2 as land dimensions.
-        if (width > 0 && length > 0 && (width > 10 || length > 10)) {
-          updates.builtUpSize = String(width * length);
-        }
       }
 
-      const bedroomMatch = text.match(
-        /(\d+)\s*(?:bedrooms?|beds?|bilik tidur)\b/i
-      );
-      if (bedroomMatch) updates.bedrooms = bedroomMatch[1];
+      if (landAreaMatch) {
+        updates.areaValue = landAreaMatch[1].replace(/,/g, "");
+        const unit = landAreaMatch[2].toLowerCase();
+        updates.areaUnit = /hektar|hectare/.test(unit) ? "hektar" : "acre";
+      }
 
-      const bathroomMatch = text.match(
-        /(\d+)\s*(?:bathrooms?|baths?|bilik air)\b/i
-      );
-      if (bathroomMatch) updates.bathrooms = bathroomMatch[1];
+      // Supports 4 bedrooms, 4 beds, and compact 4R3B format.
+      const compactRoomMatch = text.match(/\b(\d+)\s*r\s*(\d+)\s*b\b/i);
+      const bedroomMatch = text.match(/\b(\d+)\s*(?:bedrooms?|beds?|bilik tidur)\b/i);
+      const bathroomMatch = text.match(/\b(\d+)\s*(?:bathrooms?|baths?|bilik air)\b/i);
+      const separatedRoomMatch = text.match(/\b(\d+)\s*(?:bedrooms?|beds?)\s*[,/&+]\s*(\d+)\s*(?:bathrooms?|baths?)\b/i);
+
+      if (compactRoomMatch) {
+        updates.bedrooms = compactRoomMatch[1];
+        updates.bathrooms = compactRoomMatch[2];
+      } else if (separatedRoomMatch) {
+        updates.bedrooms = separatedRoomMatch[1];
+        updates.bathrooms = separatedRoomMatch[2];
+      } else {
+        if (bedroomMatch) updates.bedrooms = bedroomMatch[1];
+        if (bathroomMatch) updates.bathrooms = bathroomMatch[1];
+      }
 
       const propertyTypes = [
         { pattern: /semi[- ]?d/i, category: "HOUSE", type: "Semi-D" },
@@ -1275,39 +1266,71 @@ export default function AdminClient({
         updates.propertyType = matchedType.type;
       }
 
-      const locationLine = lines.find((line) =>
-        /\b(taman|jalan|bandar|kampung|kg\.|skudai|senai|pasir gudang|johor|kulai|masai|permas)\b/i.test(line)
-      );
+      // CLEAN LOCATION: prioritise street, development and township.
+      const locationLine =
+        lines.find((line) => /\bjalan\b/i.test(line)) ||
+        lines.find((line) =>
+          /\b(taman|bandar|kampung|kg\.|skudai|senai|pasir gudang|johor|kulai|masai|permas)\b/i.test(line)
+        );
 
-      if (locationLine) updates.location = locationLine.replace(/[*_]/g, "").trim();
+      if (locationLine) {
+        let addressText = locationLine
+          .replace(/^[\s*•\-–—]+/, "")
+          .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, " ")
+          .replace(/[‼️!！]/g, " ")
+          .trim();
 
-      // GENERATE PROPERTY TITLE
-      const titleParts: string[] = [];
+        // Remove Chinese promotional text after the address.
+        addressText = addressText.split(/[\u4e00-\u9fff]/)[0].trim();
 
-      if (updates.tenure) {
-        titleParts.push(updates.tenure.toUpperCase());
+        const streetMatch = addressText.match(
+          /\b(Jalan\s+[^@,，;|]+?)(?=\s*@|[,，;|]|$)/i
+        );
+
+        let locationParts: string[] = [];
+
+        if (streetMatch) {
+          const street = streetMatch[1].trim();
+          const prefix = addressText.slice(0, streetMatch.index).trim();
+          const development = prefix
+            .replace(/[^a-zA-Z0-9\s'&.-]/g, " ")
+            .trim();
+
+          const atIndex = addressText.indexOf("@");
+          const township = atIndex >= 0
+            ? addressText.slice(atIndex + 1)
+                .split(/[,，;|]/)[0]
+                .replace(/[^a-zA-Z0-9\s'&.-]/g, " ")
+                .trim()
+            : "";
+
+          locationParts = [street, development, township].filter(Boolean);
+        } else {
+          const simpleLocation = addressText
+            .split(/[,，;|]/)
+            .map((part) => part.trim())
+            .filter(Boolean);
+
+          locationParts = simpleLocation;
+        }
+
+        const cityMatch = text.match(
+          /\b(Johor Bahru|Pasir Gudang|Kulai|Skudai|Senai|Masai|Iskandar Puteri)\b/i
+        );
+
+        if (cityMatch) locationParts.push(cityMatch[1]);
+
+        const uniqueParts = locationParts.filter(
+          (part, index, all) =>
+            part && all.findIndex(
+              (other) => other.toLowerCase() === part.toLowerCase()
+            ) === index
+        );
+
+        if (uniqueParts.length) updates.location = uniqueParts.join(", ");
       }
 
-      if (updates.bedrooms) {
-        titleParts.push(`${updates.bedrooms} BEDROOMS`);
-      }
-
-      if (updates.location) {
-        titleParts.push(updates.location.toUpperCase());
-      }
-
-      if (updates.price) {
-        const askingPrice = Number(updates.price);
-        const formattedPrice = Number.isFinite(askingPrice)
-          ? `RM${askingPrice.toLocaleString("en-MY", { maximumFractionDigits: 2 })}`
-          : `RM${updates.price}`;
-
-        titleParts.push(formattedPrice);
-      }
-
-      if (titleParts.length > 0) {
-        updates.title = titleParts.join(" | ");
-      }
+      // Listing and SEO titles are generated together after merging extracted values.
 
       // DESCRIPTION: KEEP RENOVATION WORKS AND PROPERTY FEATURES
       const descriptionPattern =
@@ -1324,7 +1347,36 @@ export default function AdminClient({
         .filter(Boolean)
         .join("\n");
 
-      setForm((current) => ({ ...current, ...updates }));
+      const extractedDescription = descriptionLines
+        .filter((line) => descriptionPattern.test(line))
+        .map((line) => line.replace(/^[\s*•\-–—]+/, "").trim())
+        .filter(Boolean)
+        .join("\n");
+      if (extractedDescription) updates.description = extractedDescription;
+
+      setForm((current) => {
+        const merged = { ...current, ...updates };
+
+        // Listing Title and SEO Title use the cleaned property location.
+        const generatedTitle = String(merged.location || "").trim();
+        const seoDescriptionParts: string[] = [];
+        if (merged.bedrooms !== "" && merged.bedrooms != null) {
+          seoDescriptionParts.push(`${merged.bedrooms} ${Number(merged.bedrooms) === 1 ? "Bedroom" : "Bedrooms"}`);
+        }
+        if (merged.bathrooms !== "" && merged.bathrooms != null) {
+          seoDescriptionParts.push(`${merged.bathrooms} ${Number(merged.bathrooms) === 1 ? "Bathroom" : "Bathrooms"}`);
+        }
+        if (merged.listingType === "SALE" && merged.tenure) seoDescriptionParts.push(merged.tenure);
+        if (merged.listingType === "SALE" && merged.lotType) {
+          seoDescriptionParts.push(merged.lotType === "International Lot" ? "International" : merged.lotType);
+        }
+
+        return {
+          ...merged,
+          ...(generatedTitle ? { title: generatedTitle, seoTitle: generatedTitle } : {}),
+          ...(seoDescriptionParts.length ? { seoDescription: seoDescriptionParts.join(" | ") } : {}),
+        };
+      });
       alert("Autofill completed. Please review all extracted details before saving.");
     } catch (error) {
       console.error(error);
