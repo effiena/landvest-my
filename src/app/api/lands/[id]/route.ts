@@ -215,7 +215,7 @@ export async function PUT(
         whatsapp: body.whatsapp,
 
         ...(agent.id === 11 ? {
-          seoTitle: typeof body.seoTitle === "string" ? body.seoTitle.trim().slice(0, 60) || null : null,
+          seoTitle: typeof body.seoTitle === "string" ? body.seoTitle.trim().slice(0, 160) || null : null,
           seoDescription: typeof body.seoDescription === "string" ? body.seoDescription.trim().slice(0, 160) || null : null,
           seoKeywords: typeof body.seoKeywords === "string" ? body.seoKeywords.trim().slice(0, 500) || null : null,
         } : {}),

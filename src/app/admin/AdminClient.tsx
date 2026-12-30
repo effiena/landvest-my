@@ -1357,8 +1357,50 @@ export default function AdminClient({
       setForm((current) => {
         const merged = { ...current, ...updates };
 
-        // Listing Title and SEO Title use the cleaned property location.
-        const generatedTitle = String(merged.location || "").trim();
+        // Standard Listing Title and SEO Title format.
+        const titleParts: string[] = [];
+
+        if (merged.listingType === "SALE" && String(merged.tenure || "").trim()) {
+          titleParts.push(String(merged.tenure).trim().toUpperCase());
+        }
+
+        const location = String(merged.location || "").trim();
+        if (location) titleParts.push(location.toUpperCase());
+
+        const rawPrice =
+          merged.listingType === "RENT" ? merged.monthlyRent : merged.price;
+        const priceNumber = Number(
+          String(rawPrice ?? "").replace(/,/g, "").replace(/[^0-9.]/g, "")
+        );
+
+        if (Number.isFinite(priceNumber) && priceNumber > 0) {
+          const formattedPrice = `RM${priceNumber.toLocaleString("en-MY", {
+            maximumFractionDigits: 2,
+          })}`;
+          titleParts.push(
+            merged.listingType === "RENT"
+              ? `${formattedPrice}/MONTH`
+              : formattedPrice
+          );
+        }
+
+        if (merged.bedrooms !== "" && merged.bedrooms != null) {
+          titleParts.push(
+            `${merged.bedrooms} ${
+              Number(merged.bedrooms) === 1 ? "BEDROOM" : "BEDROOMS"
+            }`
+          );
+        }
+
+        if (merged.bathrooms !== "" && merged.bathrooms != null) {
+          titleParts.push(
+            `${merged.bathrooms} ${
+              Number(merged.bathrooms) === 1 ? "BATHROOM" : "BATHROOMS"
+            }`
+          );
+        }
+
+        const generatedTitle = titleParts.join(" | ");
         const seoDescriptionParts: string[] = [];
         if (merged.bedrooms !== "" && merged.bedrooms != null) {
           seoDescriptionParts.push(`${merged.bedrooms} ${Number(merged.bedrooms) === 1 ? "Bedroom" : "Bedrooms"}`);
@@ -3805,12 +3847,12 @@ export default function AdminClient({
                   name="seoTitle"
                   value={form.seoTitle}
                   onChange={handleChange}
-                  maxLength={60}
+                  maxLength={160}
                   placeholder="e.g. Double Storey Terrace for Sale in Johor Bahru"
                   style={styles.input}
                 />
                 <small style={{ display: "block", textAlign: "right", color: "#78716c", marginBottom: 12 }}>
-                  {form.seoTitle.length}/60 characters
+                  {form.seoTitle.length}/160 characters
                 </small>
 
                 <label style={{ display: "block", fontWeight: 600, marginBottom: 6 }}>
